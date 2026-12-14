@@ -64,6 +64,8 @@ function measure(testId, printed, printedUnit, range, warn) {
   }
   // Rounding hides binary noise such as 0.5 * 100.
   const scale = (n) => (n === null ? null : Math.round(n * factor * 1e6) / 1e6);
+  // Specific gravity is printed as 1,015 by some labs and 1015 by others.
+  if (testId === 'urine_density' && number !== null && number < 2) factor = 1000;
   const value = number === null ? printed.trim() : scale(number);
   const reference = range ? { low: scale(range.low), high: scale(range.high) } : null;
   return {

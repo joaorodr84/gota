@@ -3,7 +3,7 @@
 Every task carries an ID of the form `GOTA-<n>`. IDs are assigned once, never reused, and never
 renumbered.
 
-**Next ID to assign: `GOTA-17`**
+**Next ID to assign: `GOTA-18`**
 
 If this file and history ever disagree, history wins:
 
@@ -26,6 +26,7 @@ git log --oneline | grep -oE 'GOTA-[0-9]+' | sort -t- -k2 -n | tail -1
 
 | ID | Pri | Task | Status | Date | Commit |
 | --- | --- | --- | --- | --- | --- |
+| GOTA-17 | P1 | Store urine density on one scale whichever way a lab prints it | done | 2026-12-14 | — |
 | GOTA-12 | P1 | Upload reports and store the PDF files, encrypted, in Postgres | done | 2026-12-14 | — |
 | GOTA-11 | P1 | Login with password and sessions; each user sees only their own people | done | 2026-12-14 | — |
 | GOTA-5 | P1 | Postgres storage for people, results and per-lab dated references | done | 2026-12-14 | — |

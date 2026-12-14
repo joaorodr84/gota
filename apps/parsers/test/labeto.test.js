@@ -41,6 +41,7 @@ const report = () =>
       ...header,
       [253, [282, 'URINA']],
       [312, [42, 'Glicose'], [238, 'Negativo']],
+      [349, [42, 'Densidade'], [238, '1,015']],
       [434, [42, 'Leucócitos'], [248, '<2,5'], [291, '<11,0'], [380, '<'], [390, '6,5 -'], [422, '< 28,6']],
     ),
   ]);
@@ -74,6 +75,7 @@ test('keeps the SI line, drops footnote marks and picks the adult range', () => 
 test('separates urine from blood and reads both sediment limits', () => {
   const r = byId(report());
   assert.equal(r.urine_glucose.value, 'Negativo');
+  assert.equal(r.urine_density.value, 1015);
   assert.equal(r.urine_leucocytes.value, 11);
   assert.equal(r.urine_leucocytes.comparator, '<');
   assert.deepEqual(r.urine_leucocytes.reference, { low: null, high: 28.6 });
