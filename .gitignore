@@ -7,3 +7,6 @@ samples/
 .env*
 node_modules/
 dist/
+
+# Database backups hold health data
+*.dump

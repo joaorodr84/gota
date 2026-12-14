@@ -38,3 +38,5 @@ The PDF files live in the database, encrypted with a key kept outside it, so a s
 The front end is plain JavaScript modules with no framework and no build step, so a parser and a screen can be changed with a text editor. Elements are built node by node, so nothing read from a PDF can become markup, and the content security policy allows no inline code (GOTA-13).
 
 The results page draws each value between the two posts of its reference range. Charts give every date its own limits instead of one band, because labs differ. The chart is hand-written SVG: a charting library would have been the largest thing in the app (GOTA-6, GOTA-7).
+
+Setup writes the secrets once and never rewrites them, because a new file key would orphan every stored PDF. The Compose file could be checked for syntax but not started while being written, for lack of access to the image registry (GOTA-16).

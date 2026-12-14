@@ -10,4 +10,3 @@ Every item has a `[P1]`–`[P4]` tag, assigned when it is added. **P1** do next 
 
 ## Backlog
 
-- **GOTA-16 · [P1]** One-command setup, Docker Compose for Postgres, and running instructions.

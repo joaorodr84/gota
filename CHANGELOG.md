@@ -23,6 +23,7 @@ Open work is listed in [TODO.md](TODO.md).
 - A results page with each person's tests across labs: the latest value between its reference limits, the trend, and a chart and history on demand.
 - Choose whether results are judged against each report's own limits or a lab's, for the whole page or one test.
 - List a person's reports, download the original PDF, delete it, export the data, and change your password or language.
+- One command sets up the database and keys; the README explains running, backing up and restoring.
 
 ### Fixed
 

@@ -1,46 +1,36 @@
-# Storing people's results, and securing them
+# Where the data is kept, and how it is protected
 
-A proposal. Nothing here is built yet (GOTA-5).
+## The choice
 
-## Recommendation
-
-A small program on your own computer, serving the web page on `127.0.0.1` only, with an
-**encrypted SQLite** database (SQLCipher) outside the repository. No server on the internet.
-
-| Option | For | Against |
-| --- | --- | --- |
-| Browser only, encrypted file or IndexedDB | Nothing to run | Browser storage can be cleared; querying and backups are on you |
-| **Local app with encrypted SQLite** | One file, real queries, easy backup | Only on that computer; needs a program running |
-| Hosted database (e.g. Postgres) | Any device, several users | Accounts, server security and legal duties for other people's health data |
-
-Go hosted only if other people need their own access.
+Postgres, holding results, people, users and the PDF files. A local encrypted SQLite file was
+proposed first; the owner chose Postgres, which also allows several users later. It runs on the
+same computer as the app (`docker-compose.yml`), listening on `127.0.0.1` only.
 
 ## Tables
 
-| Table | Holds |
-| --- | --- |
-| `person` | name, birth date, sex, beneficiary number |
-| `lab` | id and name |
-| `report` | person, lab, collection date, report number, doctor, notes, parser version, hash of the PDF (stops double imports) |
-| `result` | report, test id, value, comparator, unit, the printed value and unit, the report's own limits |
-| `reference_set` | lab, the date it was first seen |
-| `reference_range` | set, test id, low, high, unit, sex and age limits when the lab states them |
+`apps/server/migrations` is the definition. In short: `app_user`, `session`, `person`, `report`,
+`report_file` (the PDF), `result`, and `reference_range` (every limit a lab has printed, dated,
+kept even when its report is deleted).
 
 Flags are computed when shown, so changing the chosen reference never rewrites results.
-A person is picked and confirmed at import: not every lab prints a birth date.
 
-## Security
+## What protects it
 
-- The database is encrypted with a key derived from a passphrase (Argon2id). The passphrase is
-  never stored. Keep a copy in a password manager: without it the data is lost.
-- Disk encryption on the computer (BitLocker) as a second layer.
-- Listen on `127.0.0.1` only, require a session token and check the `Host` header, so that other
-  websites and other devices cannot reach the data.
-- No external scripts, fonts or analytics in the page.
-- No names or results in logs.
-- Backups are the encrypted file, never a JSON export. Exports are unencrypted: delete them after
-  use.
-- Keep the imported PDFs only if needed, in an encrypted folder.
+| Risk | Protection |
+| --- | --- |
+| Another person using the app | Login; passwords hashed with scrypt; five wrong attempts lock a name for 15 minutes; each user sees only their own people |
+| Another website or device reaching it | Listens on `127.0.0.1`; `Host` header checked; session cookie is HttpOnly and SameSite=Strict; changes need a header other sites cannot send |
+| Malicious text in a PDF | The page builds elements, never markup, and allows no inline or external code |
+| A stolen database dump | PDFs are AES-256-GCM encrypted with a key kept outside the database; passwords and sessions are stored only as hashes |
+| A stolen computer | Disk encryption (BitLocker). Gota does not do this for you |
+
+**What is not encrypted:** names, birth dates, results and file names are plain columns, so they can
+be queried. A database dump must be treated as health data.
+
+## Before it goes anywhere else
+
+Serving it to other devices needs HTTPS (`GOTA_SECURE_COOKIES=1`, `GOTA_ALLOWED_HOSTS`) and a
+fresh look at this page. The login lock is kept in memory, so it resets when the server restarts.
 
 ## Other people's data
 

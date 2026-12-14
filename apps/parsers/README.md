@@ -4,7 +4,7 @@ Turns a blood or urine report into JSON. No AI, no network: the same PDF always 
 output.
 
 ```sh
-npm install
+npm install          # once, anywhere in the repository
 npm test
 node cli.js path/to/report.pdf            # JSON; exit code 1 if anything was not understood
 node cli.js --words path/to/report.pdf    # every word with its position

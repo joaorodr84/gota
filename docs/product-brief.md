@@ -14,9 +14,12 @@
 - Three lab layouts to start with.
 - Real reports and results never enter this repository.
 
+## How it is built
+
+Parsers in `apps/parsers` (JavaScript, PDF.js), a Node server with Postgres in `apps/server`, and
+plain web pages in `apps/web`, in Portuguese and English. Data is kept as described in
+[storage-and-security.md](storage-and-security.md).
+
 ## Open questions
 
-- Where data is kept: see [storage-and-security.md](storage-and-security.md). The parsers are
-  JavaScript with PDF.js, in `apps/parsers`; the web app will go in `apps/web`.
-- Interface language.
 - Whether any future report is a scan, which would need OCR (the first three labs are not).

@@ -1,0 +1,21 @@
+# Postgres for Gota. Only this computer can reach it.
+services:
+  db:
+    image: postgres:17
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: gota
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?run "npm run setup" first}
+      POSTGRES_DB: gota
+    ports:
+      # 5433 on the host, so a Postgres already installed on 5432 is left alone.
+      - "127.0.0.1:${GOTA_DB_PORT:-5433}:5432"
+    volumes:
+      - gota-db:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD", "pg_isready", "-U", "gota"]
+      interval: 2s
+      retries: 30
+
+volumes:
+  gota-db:

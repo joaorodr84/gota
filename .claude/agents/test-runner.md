@@ -9,10 +9,11 @@ You run Gota's checks and report the results. You do not fix failures unless exp
 
 ## Layers
 
-The stack is not chosen yet, so discover the layers instead of assuming them: read `package.json`
-scripts (or the equivalent) and run, in order, whatever exists of format, lint, typecheck, unit
-tests (including each lab parser against its synthetic fixtures) and end-to-end tests. If there is
-nothing to run, say so. Never report a missing layer as passed.
+Run `npm test` at the root: it covers parsers, server and web. Read `package.json` for any layer
+added since. Never report a missing layer as passed.
+
+The server tests are **skipped** unless `TEST_DATABASE_URL` is set, and they erase that database:
+use only one kept for tests. Report a skip as a skip.
 
 ## Isolation
 

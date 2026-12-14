@@ -2,5 +2,62 @@
 
 Blood-analysis PDFs in, a clear history of each person's results out, with no AI needed to run it.
 
-The parsers work from the command line ([guide](apps/parsers/README.md)); there is no web app yet. See [docs/product-brief.md](docs/product-brief.md) and
-[TODO.md](TODO.md).
+A small web app that runs on your own computer: sign in, drop your reports, and see every test
+across labs against its reference limits. Results and the PDFs themselves are kept in Postgres.
+Labs read today: LABETO, TEST IT Lab and Affidea.
+
+## Run it
+
+You need [Node](https://nodejs.org) 22 or later and [Docker](https://www.docker.com) (Docker
+Desktop on Windows).
+
+```sh
+npm install
+npm run setup              # writes .env and starts Postgres
+npm run user -- add joao   # asks for a password (10 characters or more)
+npm start                  # http://localhost:4600
+```
+
+There is no sign-up page: users are created with `npm run user`. `npm run user -- password <name>`
+sets a new password and signs that user out everywhere.
+
+Already have a Postgres? Run `npm run setup -- --no-docker`, then set `DATABASE_URL` in `.env`.
+
+## Keep your data safe
+
+- **Copy `GOTA_FILE_KEY` from `.env` into your password manager.** The PDFs in the database are
+  encrypted with it. Lose it and they cannot be opened.
+- Results and names are *not* encrypted inside the database. Turn on disk encryption (BitLocker).
+- The app answers only on this computer. Do not expose it to a network without HTTPS.
+
+Back up (the file holds health data, so store it somewhere private):
+
+```sh
+docker compose exec db pg_dump -U gota -Fc -f /tmp/gota.dump gota
+docker compose cp db:/tmp/gota.dump gota.dump
+```
+
+Restore:
+
+```sh
+docker compose cp gota.dump db:/tmp/gota.dump
+docker compose exec db pg_restore -U gota -d gota --clean --if-exists /tmp/gota.dump
+```
+
+## Work on it
+
+```sh
+npm test
+```
+
+The server tests are skipped unless `TEST_DATABASE_URL` points to a database kept only for tests:
+**they erase it**.
+
+| Folder | What |
+| --- | --- |
+| `apps/parsers` | PDF to JSON, one file per lab ([guide](apps/parsers/README.md)) |
+| `apps/server` | HTTP API, login, Postgres, encrypted files. Settings are in `src/config.js` |
+| `apps/web` | The pages: plain JavaScript, no build step |
+
+See [the product brief](docs/product-brief.md), [storage and security](docs/storage-and-security.md)
+and [TODO.md](TODO.md).
