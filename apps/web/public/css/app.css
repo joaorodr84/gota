@@ -94,6 +94,9 @@ table.overview > thead th:nth-child(3) { width: 33%; }
 table.overview > tbody > tr > td:first-child:not([colspan]) { overflow-wrap: anywhere; }
 td .row { flex-wrap: nowrap; }
 ul.warnings { color: var(--out); }
+.report { border-top: 1px solid var(--line); margin-top: 1rem; padding-top: .5rem; }
+.report + button { margin-top: 1rem; }
+.report details + button { margin-top: .5rem; }
 
 @media (max-width: 40rem) {
   td.spark-cell, th.spark-cell, td.date-cell, th.date-cell { display: none; }
