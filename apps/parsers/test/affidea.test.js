@@ -13,7 +13,7 @@ const report = () =>
       [700, [215, '1,00'], [289, 'mg/dL'], [384, '0,70'], [403, '-'], [412, '1,30'], [473, '9,99']],
       [703, [18, 'Creatinina']],
       [720, [18, 'Observações:'], [207, 'Texto inventado']],
-      [735, [207, 'segunda linha']],
+      [735, [207, 'segunda'], [287, 'linha']],
       [750, [18, 'TGO - Aspartato Aminotransferase'], [211, '40'], [289, 'UI/L'], [403, '<34']],
       [811, [212, 'Para uso exclusivo de profissionais de saúde']],
     ),
@@ -29,6 +29,7 @@ test('reads values, limits and remarks', () => {
   assert.equal(r.ast.unit, 'U/L');
   assert.equal(r.ast.flag, 'high');
   assert.equal(parsed.notes.length, 2);
+  assert.equal(parsed.notes[1], 'segunda linha');
   assert.deepEqual(parsed.warnings, []);
 });
 

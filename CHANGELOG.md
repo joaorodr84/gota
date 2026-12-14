@@ -22,3 +22,4 @@ Open work is listed in [TODO.md](TODO.md).
 ### Fixed
 
 - Urine density is stored on the same scale for every lab.
+- Long remarks on a report are no longer cut into separate pieces.

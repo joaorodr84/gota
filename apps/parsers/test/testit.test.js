@@ -45,6 +45,14 @@ test('treats "Risco Elevado > 5,0" as an upper limit', () => {
   assert.equal(r.atherogenic_index.flag, 'high');
 });
 
+test('gives urine density no unit', () => {
+  const r = byId(parse(
+    [330, [26, 'Urina Tipo II']],
+    [360, [37, 'Densidade'], [236, '1015'], [327, 'spec grav']],
+  ));
+  assert.equal(r.urine_density.unit, null);
+});
+
 test('reports what it cannot read instead of skipping it', () => {
   const parsed = parse(
     [300, [26, 'Teste Novo'], [236, '12'], [324, 'mg/dL']],

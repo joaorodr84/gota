@@ -68,6 +68,8 @@ function measure(testId, printed, printedUnit, range, warn) {
   if (testId === 'urine_density' && number !== null && number < 2) factor = 1000;
   const value = number === null ? printed.trim() : scale(number);
   const reference = range ? { low: scale(range.low), high: scale(range.high) } : null;
+  // Specific gravity has no unit, whatever a lab writes beside it.
+  if (testId === 'urine_density') unit = null;
   return {
     test: testId,
     specimen: test.specimen,
@@ -132,7 +134,8 @@ export function parseWithLab(lab, pages) {
       const testId = name ? findTest(lab.tests, name, specimen) : undefined;
       // Words with no test name and no number are a remark under the result above.
       if (value && !name && !/^[<>]?\s*\d/.test(value)) {
-        notes.push(value);
+        // The whole line: a long remark runs on into the other columns.
+        notes.push(full);
         continue;
       }
 
