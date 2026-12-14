@@ -3,7 +3,7 @@
 Every task carries an ID of the form `GOTA-<n>`. IDs are assigned once, never reused, and never
 renumbered.
 
-**Next ID to assign: `GOTA-9`**
+**Next ID to assign: `GOTA-10`**
 
 If this file and history ever disagree, history wins:
 
@@ -24,6 +24,7 @@ git log --oneline | grep -oE 'GOTA-[0-9]+' | sort -t- -k2 -n | tail -1
 
 | ID | Pri | Task | Status | Date | Commit |
 | --- | --- | --- | --- | --- | --- |
+| GOTA-9 | P1 | Parser for Affidea, with synthetic fixtures | done | 2026-12-14 | — |
 | GOTA-3 | P1 | Parser for TEST IT Lab, with synthetic fixtures | done | 2026-12-14 | — |
 | GOTA-2 | P1 | Parser for LABETO, with synthetic fixtures | done | 2026-12-14 | — |
 | GOTA-4 | P1 | Common test catalogue and shared parsing engine | done | 2026-12-14 | — |

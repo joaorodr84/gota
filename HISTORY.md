@@ -20,3 +20,5 @@ change is an edit to a list or a number. Every unread line in the result column 
 LABETO prints SI units on a second line, per-age limits for one enzyme and two counts for urine sediment. (GOTA-2)
 
 TEST IT prints one limit in a note under the result and words the atherogenic index as the risk side, which a plain range reading gets backwards. (GOTA-3)
+
+Affidea repeats earlier results in a last column, which is not read, and prints remarks in the result column, which are kept as notes. (GOTA-9)
