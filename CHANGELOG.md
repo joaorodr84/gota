@@ -25,6 +25,10 @@ Open work is listed in [TODO.md](TODO.md).
 - List a person's reports, download the original PDF, delete it, export the data, and change your password or language.
 - One command sets up the database and keys; the README explains running, backing up and restoring.
 
+### Changed
+
+- The app now runs on port 6074 unless `PORT` says otherwise.
+
 ### Fixed
 
 - Urine density is stored on the same scale for every lab.

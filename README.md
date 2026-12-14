@@ -15,7 +15,7 @@ Desktop on Windows).
 npm install
 npm run setup              # writes .env and starts Postgres
 npm run user -- add ana    # asks for a password (10 characters or more)
-npm start                  # http://localhost:4600
+npm start                  # http://localhost:6074
 ```
 
 There is no sign-up page: users are created with `npm run user`. `npm run user -- password <name>`

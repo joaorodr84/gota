@@ -2,7 +2,7 @@ export function loadConfig(env = process.env) {
   const missing = ['DATABASE_URL', 'GOTA_FILE_KEY'].filter((name) => !env[name]);
   if (missing.length > 0) throw new Error(`Missing ${missing.join(' and ')}. Run "npm run setup" first.`);
   if (!/^[0-9a-f]{64}$/i.test(env.GOTA_FILE_KEY)) throw new Error('GOTA_FILE_KEY must be 64 hex characters.');
-  const port = Number(env.PORT ?? 4600);
+  const port = Number(env.PORT ?? 6074);
   const host = env.HOST ?? '127.0.0.1';
   return {
     databaseUrl: env.DATABASE_URL,
