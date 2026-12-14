@@ -1,6 +1,7 @@
 import { HttpError, send } from './http.js';
 import { authRoutes, currentUser } from './routes/auth.js';
 import { peopleRoutes } from './routes/people.js';
+import { reportRoutes } from './routes/reports.js';
 import { loadStatic } from './static.js';
 
 const SECURITY_HEADERS = {
@@ -14,7 +15,7 @@ const SECURITY_HEADERS = {
 
 export async function createApp({ pool, fileKey, allowedHosts, secureCookies = false, log = console.error }) {
   const options = { pool, fileKey, secureCookies };
-  const routes = [...authRoutes(options), ...peopleRoutes(options)].map(
+  const routes = [...authRoutes(options), ...peopleRoutes(options), ...reportRoutes(options)].map(
     ([method, pattern, handler, flags = {}]) => ({
       method,
       handler,

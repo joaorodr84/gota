@@ -1,0 +1,181 @@
+// Runs against a real Postgres: set TEST_DATABASE_URL to a database that may be wiped.
+import assert from 'node:assert/strict';
+import { createServer } from 'node:http';
+import { after, before, test } from 'node:test';
+import { createApp } from '../src/app.js';
+import { hashPassword } from '../src/crypto.js';
+import { createPool, migrate } from '../src/db.js';
+import { affideaPdf } from './make-pdf.js';
+
+const url = process.env.TEST_DATABASE_URL;
+const skip = url ? false : 'TEST_DATABASE_URL is not set';
+const FILE_KEY = Buffer.alloc(32, 7);
+let pool;
+let server;
+let origin;
+let ana;
+let rui;
+
+async function call(cookie, method, path, { body, headers = {}, type } = {}) {
+  const isJson = body && !Buffer.isBuffer(body);
+  const response = await fetch(origin + path, {
+    method,
+    body: isJson ? JSON.stringify(body) : body,
+    headers: {
+      'x-gota': '1',
+      ...(cookie && { cookie }),
+      ...(body && { 'content-type': type ?? (isJson ? 'application/json' : 'application/pdf') }),
+      ...headers,
+    },
+  });
+  const bytes = Buffer.from(await response.arrayBuffer());
+  const json = response.headers.get('content-type')?.startsWith('application/json') ? JSON.parse(bytes) : null;
+  return { status: response.status, json, bytes, headers: response.headers };
+}
+
+const signIn = async (username, password = 'a-long-password') => {
+  const response = await call(null, 'POST', '/api/login', { body: { username, password } });
+  return response.headers.get('set-cookie')?.split(';')[0];
+};
+
+before(async () => {
+  if (skip) return;
+  pool = createPool(url);
+  await pool.query('drop schema public cascade; create schema public');
+  await migrate(pool);
+  for (const name of ['ana', 'rui']) {
+    await pool.query('insert into app_user (username, password_hash) values ($1, $2)', [
+      name,
+      await hashPassword('a-long-password'),
+    ]);
+  }
+  server = createServer();
+  await new Promise((resolve) => server.listen(0, '127.0.0.1', resolve));
+  const host = `127.0.0.1:${server.address().port}`;
+  origin = `http://${host}`;
+  server.on('request', await createApp({ pool, fileKey: FILE_KEY, allowedHosts: [host] }));
+  ana = await signIn('ana');
+  rui = await signIn('rui');
+});
+
+after(async () => {
+  server?.close();
+  server?.closeAllConnections();
+  await pool?.end();
+});
+
+test('nothing is reachable without signing in', { skip }, async () => {
+  for (const path of ['/api/me', '/api/people', '/api/people/1/history', '/api/reports/1/file']) {
+    assert.equal((await call(null, 'GET', path)).status, 401, path);
+  }
+});
+
+test('the session cookie is unreadable to scripts and other sites', { skip }, async () => {
+  const response = await call(null, 'POST', '/api/login', { body: { username: 'ana', password: 'a-long-password' } });
+  assert.match(response.headers.get('set-cookie'), /HttpOnly; SameSite=Strict/);
+});
+
+test('wrong passwords are refused and then locked out', { skip }, async () => {
+  const attempt = () => call(null, 'POST', '/api/login', { body: { username: 'ghost', password: 'nope' } });
+  for (let i = 0; i < 5; i += 1) assert.equal((await attempt()).status, 401);
+  assert.equal((await attempt()).status, 429);
+});
+
+test('a change without the app header, or for another host, is refused', { skip }, async () => {
+  const forged = await call(ana, 'POST', '/api/people', { body: { name: 'X' }, headers: { 'x-gota': '0' } });
+  assert.equal(forged.status, 403);
+  // fetch does not allow changing Host, so this one goes through node:http.
+  const { request } = await import('node:http');
+  const status = await new Promise((resolve) => {
+    request(`${origin}/api/me`, { headers: { host: 'evil.example' } }, (r) => resolve(r.statusCode)).end();
+  });
+  assert.equal(status, 421);
+});
+
+test('a report is read, saved, listed and returned byte for byte', { skip }, async () => {
+  const pdf = affideaPdf({ alt: '80' });
+  const person = (await call(ana, 'POST', '/api/people', { body: { name: 'Pessoa Exemplo' } })).json;
+
+  const preview = await call(ana, 'POST', '/api/parse', { body: pdf });
+  assert.equal(preview.status, 200);
+  assert.equal(preview.json.lab, 'affidea');
+  assert.equal(preview.json.suggestedPersonId, person.id);
+
+  const saved = await call(ana, 'POST', `/api/people/${person.id}/reports`, {
+    body: pdf,
+    headers: { 'x-file-name': encodeURIComponent('análises 2020.pdf') },
+  });
+  assert.equal(saved.status, 201);
+  assert.equal((await call(ana, 'POST', `/api/people/${person.id}/reports`, { body: pdf })).status, 409);
+
+  const history = (await call(ana, 'GET', `/api/people/${person.id}/history`)).json;
+  assert.equal(history.reports[0].collectedOn, '2020-03-02');
+  assert.equal(history.reports[0].fileName, 'análises 2020.pdf');
+  assert.equal(history.results.find((r) => r.test === 'alt').number, 80);
+  assert.equal(history.references.find((r) => r.test === 'alt').high, 49);
+
+  const file = await call(ana, 'GET', `/api/reports/${saved.json.id}/file`);
+  assert.deepEqual(file.bytes, pdf);
+  const stored = await pool.query('select content from report_file where report_id = $1', [saved.json.id]);
+  assert.ok(!stored.rows[0].content.includes('%PDF'), 'the file is encrypted in the database');
+});
+
+test('one user cannot see or touch another user’s data', { skip }, async () => {
+  const [person] = (await call(ana, 'GET', '/api/people')).json;
+  const report = (await call(ana, 'GET', `/api/people/${person.id}/history`)).json.reports[0];
+  for (const [method, path, body] of [
+    ['GET', `/api/people/${person.id}/history`],
+    ['GET', `/api/people/${person.id}/export`],
+    ['PATCH', `/api/people/${person.id}`, { name: 'Taken' }],
+    ['DELETE', `/api/people/${person.id}`],
+    ['POST', `/api/people/${person.id}/reports`, affideaPdf()],
+    ['GET', `/api/reports/${report.id}/file`],
+    ['DELETE', `/api/reports/${report.id}`],
+  ]) {
+    assert.equal((await call(rui, method, path, { body })).status, 404, `${method} ${path}`);
+  }
+  assert.deepEqual((await call(rui, 'GET', '/api/people')).json, []);
+  assert.equal((await call(rui, 'POST', '/api/parse', { body: affideaPdf() })).json.suggestedPersonId, null);
+});
+
+test('a report with warnings needs a yes, and bad files are refused', { skip }, async () => {
+  const [person] = (await call(ana, 'GET', '/api/people')).json;
+  const odd = affideaPdf({
+    date: '03/04/2021',
+    extra: [{ x: 18, y: 500, text: 'Teste Novo' }, { x: 211, y: 500, text: '5' }],
+  });
+  const path = `/api/people/${person.id}/reports`;
+  assert.equal((await call(ana, 'POST', path, { body: odd })).status, 409);
+  assert.equal((await call(ana, 'POST', `${path}?acceptWarnings=1`, { body: odd })).status, 201);
+  assert.equal((await call(ana, 'POST', path, { body: Buffer.from('hello') })).status, 415);
+  assert.equal((await call(ana, 'POST', path, { body: Buffer.from('%PDF-broken') })).status, 422);
+});
+
+test('the reference choice is validated and kept', { skip }, async () => {
+  const [person] = (await call(ana, 'GET', '/api/people')).json;
+  const choice = { default: 'lab:affidea', tests: { alt: 'report' } };
+  const updated = await call(ana, 'PATCH', `/api/people/${person.id}`, { body: { referenceChoice: choice } });
+  assert.deepEqual(updated.json.referenceChoice, choice);
+  const bad = { default: 'anything', tests: {} };
+  assert.equal((await call(ana, 'PATCH', `/api/people/${person.id}`, { body: { referenceChoice: bad } })).status, 400);
+});
+
+test('deleting a report removes its file and keeps the lab’s limits', { skip }, async () => {
+  const [person] = (await call(ana, 'GET', '/api/people')).json;
+  const { reports } = (await call(ana, 'GET', `/api/people/${person.id}/history`)).json;
+  for (const report of reports) assert.equal((await call(ana, 'DELETE', `/api/reports/${report.id}`)).status, 204);
+  assert.equal((await pool.query('select count(*)::int as n from report_file')).rows[0].n, 0);
+  assert.ok((await call(ana, 'GET', `/api/people/${person.id}/history`)).json.references.length > 0);
+});
+
+test('changing the password signs out the other sessions', { skip }, async () => {
+  const other = await signIn('rui');
+  const changed = await call(rui, 'POST', '/api/password', {
+    body: { current: 'a-long-password', next: 'another-long-password' },
+  });
+  assert.equal(changed.status, 204);
+  assert.equal((await call(other, 'GET', '/api/me')).status, 401);
+  assert.equal((await call(rui, 'GET', '/api/me')).status, 200);
+  assert.equal((await call(rui, 'POST', '/api/logout')).status, 204);
+  assert.equal((await call(rui, 'GET', '/api/me')).status, 401);
+});

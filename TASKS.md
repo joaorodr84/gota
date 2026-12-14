@@ -17,7 +17,6 @@ git log --oneline | grep -oE 'GOTA-[0-9]+' | sort -t- -k2 -n | tail -1
 | --- | --- | --- | --- | --- |
 | GOTA-6 | P2 | Results page for one person across labs | open | — |
 | GOTA-7 | P2 | Choose which reference ranges to apply | open | — |
-| GOTA-12 | P1 | Upload reports and store the PDF files, encrypted, in Postgres | open | — |
 | GOTA-13 | P1 | Web app shell: sign in and manage people, in Portuguese and English | open | — |
 | GOTA-14 | P1 | Screen to add reports: read, review, choose the person, save | open | — |
 | GOTA-15 | P2 | Report list: download, delete, export a person's data, change password | open | — |
@@ -27,6 +26,7 @@ git log --oneline | grep -oE 'GOTA-[0-9]+' | sort -t- -k2 -n | tail -1
 
 | ID | Pri | Task | Status | Date | Commit |
 | --- | --- | --- | --- | --- | --- |
+| GOTA-12 | P1 | Upload reports and store the PDF files, encrypted, in Postgres | done | 2026-12-14 | — |
 | GOTA-11 | P1 | Login with password and sessions; each user sees only their own people | done | 2026-12-14 | — |
 | GOTA-5 | P1 | Postgres storage for people, results and per-lab dated references | done | 2026-12-14 | — |
 | GOTA-10 | P2 | Propose how to store and secure people's results | done | 2026-12-14 | — |

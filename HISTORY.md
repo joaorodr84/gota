@@ -32,3 +32,5 @@ For storage, a local encrypted database is proposed over a hosted one, pending a
 Postgres was chosen by the owner over the local SQLite proposed in Era 2. Lab limits got their own table, so they outlive the reports they came from (GOTA-5).
 
 There is no sign-up page: users are created from the command line by whoever runs the server, which removes a whole class of attack from a health database. Passwords use scrypt from Node itself, not an added Argon2 dependency (GOTA-11).
+
+The PDF files live in the database, encrypted with a key kept outside it, so a stolen dump does not give them away. The results themselves stay in plain columns so they can be queried. The server parses every upload again instead of trusting values sent by the browser (GOTA-12).
