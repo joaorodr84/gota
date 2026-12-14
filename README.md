@@ -14,7 +14,7 @@ Desktop on Windows).
 ```sh
 npm install
 npm run setup              # writes .env and starts Postgres
-npm run user -- add joao   # asks for a password (10 characters or more)
+npm run user -- add ana    # asks for a password (10 characters or more)
 npm start                  # http://localhost:4600
 ```
 
