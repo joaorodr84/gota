@@ -29,3 +29,4 @@ Open work is listed in [TODO.md](TODO.md).
 
 - Urine density is stored on the same scale for every lab.
 - Long remarks on a report are no longer cut into separate pieces.
+- The web page now opens when the server runs on Windows.

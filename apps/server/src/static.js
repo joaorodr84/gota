@@ -2,6 +2,7 @@
 import { readdir, readFile } from 'node:fs/promises';
 import { createRequire } from 'node:module';
 import path from 'node:path';
+import { fileURLToPath } from 'node:url';
 
 const require = createRequire(import.meta.url);
 const TYPES = { '.html': 'text/html', '.js': 'text/javascript', '.css': 'text/css', '.svg': 'image/svg+xml', '.woff2': 'font/woff2' };
@@ -13,8 +14,9 @@ export async function loadStatic() {
     if (type) files.set(url, { type: `${type}${type.startsWith('text') ? '; charset=utf-8' : ''}`, body: await readFile(file) });
   };
 
-  const web = new URL('../../web/public/', import.meta.url).pathname;
-  for (const entry of await readdir(web, { recursive: true, withFileTypes: true }).catch(() => [])) {
+  // Not URL.pathname: on Windows it gives "/c:/...", which cannot be opened, and it leaves spaces as %20.
+  const web = fileURLToPath(new URL('../../web/public/', import.meta.url));
+  for (const entry of await readdir(web, { recursive: true, withFileTypes: true })) {
     if (!entry.isFile()) continue;
     const file = path.join(entry.parentPath, entry.name);
     await add(`/${path.relative(web, file).split(path.sep).join('/')}`, file);

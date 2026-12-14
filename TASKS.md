@@ -3,7 +3,7 @@
 Every task carries an ID of the form `GOTA-<n>`. IDs are assigned once, never reused, and never
 renumbered.
 
-**Next ID to assign: `GOTA-19`**
+**Next ID to assign: `GOTA-20`**
 
 If this file and history ever disagree, history wins:
 
@@ -20,6 +20,7 @@ git log --oneline | grep -oE 'GOTA-[0-9]+' | sort -t- -k2 -n | tail -1
 
 | ID | Pri | Task | Status | Date | Commit |
 | --- | --- | --- | --- | --- | --- |
+| GOTA-19 | P1 | Serve the web app on Windows | done | 2026-12-14 | — |
 | GOTA-16 | P1 | One-command setup, Docker Compose for Postgres, and running instructions | done | 2026-12-14 | — |
 | GOTA-15 | P2 | Report list: download, delete, export a person's data, change password | done | 2026-12-14 | — |
 | GOTA-7 | P2 | Choose which reference ranges results are judged against | done | 2026-12-14 | — |
