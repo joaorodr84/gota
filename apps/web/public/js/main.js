@@ -1,10 +1,11 @@
 import { api, whenSignedOut } from './api.js';
 import { h } from './dom.js';
 import { language, t } from './i18n.js';
+import { addView } from './views/add.js';
 import { loginView } from './views/login.js';
 import { peopleView } from './views/people.js';
 
-const VIEWS = { people: peopleView };
+const VIEWS = { add: addView, people: peopleView };
 const root = document.getElementById('app');
 const state = { username: null, people: [], personId: null };
 let drawing = 0;

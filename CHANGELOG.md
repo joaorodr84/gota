@@ -19,6 +19,7 @@ Open work is listed in [TODO.md](TODO.md).
 - Sign in with a user name and password. Each user sees only the people they added.
 - Uploaded reports are read on the server and saved with their PDF, which is encrypted in the database.
 - A web page to sign in and add, change or remove people, in Portuguese or English.
+- Drop one or several PDF reports, check what was read, choose the person and save.
 
 ### Fixed
 

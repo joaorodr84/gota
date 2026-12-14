@@ -17,7 +17,6 @@ git log --oneline | grep -oE 'GOTA-[0-9]+' | sort -t- -k2 -n | tail -1
 | --- | --- | --- | --- | --- |
 | GOTA-6 | P2 | Results page for one person across labs | open | — |
 | GOTA-7 | P2 | Choose which reference ranges to apply | open | — |
-| GOTA-14 | P1 | Screen to add reports: read, review, choose the person, save | open | — |
 | GOTA-15 | P2 | Report list: download, delete, export a person's data, change password | open | — |
 | GOTA-16 | P1 | One-command setup, Docker Compose for Postgres, and running instructions | open | — |
 
@@ -25,6 +24,7 @@ git log --oneline | grep -oE 'GOTA-[0-9]+' | sort -t- -k2 -n | tail -1
 
 | ID | Pri | Task | Status | Date | Commit |
 | --- | --- | --- | --- | --- | --- |
+| GOTA-14 | P1 | Add-reports screen: read, review, choose the person, save | done | 2026-12-14 | — |
 | GOTA-13 | P1 | Web app shell: sign in and manage people, in Portuguese and English | done | 2026-12-14 | — |
 | GOTA-18 | P1 | Keep whole remarks from reports and give urine density no unit | done | 2026-12-14 | — |
 | GOTA-17 | P1 | Store urine density on one scale whichever way a lab prints it | done | 2026-12-14 | — |
