@@ -6,3 +6,9 @@ built.
 ## [Unreleased]
 
 Open work is listed in [TODO.md](TODO.md).
+
+## 2026-12-14
+
+### Added
+
+- A command that turns a report PDF into JSON, with one catalogue of tests shared by all labs.

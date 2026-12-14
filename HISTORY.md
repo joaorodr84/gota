@@ -9,3 +9,10 @@ The repository started empty, with its working rules taken from DigiSpin: task I
 task, Conventional Commits, and `develop` ahead of a release-only `main`. Two things were added
 because Gota handles health data in a public repository: real reports are ignored by git, and test
 fixtures must be invented (GOTA-1).
+
+## Era 2 — Reading the first reports (14 December 2026)
+
+Parsers came first, as `apps/parsers`, so the future web app can import them. One engine does the
+reading and each lab is a short settings file, chosen over three separate programs so that a layout
+change is an edit to a list or a number. Every unread line in the result column raises a warning
+(GOTA-4).

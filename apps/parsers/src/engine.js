@@ -1,0 +1,204 @@
+// Reads a report using a lab definition (src/labs/*.js). See README.md.
+//
+// Every line that has something in the result column must end up accounted for:
+// a known test, a second-unit line, or a line the lab definition says to ignore.
+// Anything else becomes a warning, so a changed layout is noticed, not skipped.
+
+import { CATALOG, convertUnit } from './catalog.js';
+import { parseRanges, plain, toNumber } from './text.js';
+
+// Names, values and units of one printed line can sit a few points apart.
+const LINE_TOLERANCE = 4;
+
+export function toLines(words) {
+  const lines = [];
+  for (const word of [...words].sort((a, b) => a.y - b.y || a.x - b.x)) {
+    const line = lines.at(-1);
+    if (line && word.y - line.y <= LINE_TOLERANCE) line.words.push(word);
+    else lines.push({ y: word.y, words: [word] });
+  }
+  for (const line of lines) line.words.sort((a, b) => a.x - b.x);
+  return lines;
+}
+
+const cell = (line, [from, to], separator = ' ') =>
+  line.words.filter((w) => w.x >= from && w.x < to).map((w) => w.text).join(separator);
+
+/** The longest printed name that starts the line, so "bilirrubina total" beats "bilirrubina". */
+function findTest(tests, name, specimen) {
+  const wanted = plain(name);
+  return tests
+    .filter(([alias, id]) => {
+      const start = plain(alias);
+      return (
+        CATALOG[id].specimen === specimen &&
+        wanted.startsWith(start) &&
+        /^($|[\s(\-.:])/.test(wanted.slice(start.length))
+      );
+    })
+    .sort((a, b) => b[0].length - a[0].length)[0]?.[1];
+}
+
+export function flagFor(value, comparator, reference) {
+  if (typeof value !== 'number' || !reference) return null;
+  const { low, high } = reference;
+  // "< 4" only proves a result is normal when 4 is itself inside the upper limit.
+  if (comparator === '<') return low === null && high !== null && value <= high ? 'normal' : null;
+  if (low !== null && value < low) return 'low';
+  if (high !== null && value > high) return 'high';
+  return low === null && high === null ? null : 'normal';
+}
+
+/** A printed value, unit and range turned into the stored form. */
+function measure(testId, printed, printedUnit, range, warn) {
+  const test = CATALOG[testId];
+  const found = /^([<>])?\s*(.+)$/.exec(printed.trim());
+  const comparator = found?.[1] ?? null;
+  const number = found ? toNumber(found[2]) : null;
+  let factor = 1;
+  let unit = printedUnit || test.unit;
+  if (test.unit && printedUnit) {
+    const conversion = convertUnit(printedUnit);
+    if (conversion && conversion[0] === test.unit) [unit, factor] = conversion;
+    else warn(`${testId}: unit "${printedUnit}" cannot be converted to ${test.unit}`);
+  }
+  // Rounding hides binary noise such as 0.5 * 100.
+  const scale = (n) => (n === null ? null : Math.round(n * factor * 1e6) / 1e6);
+  const value = number === null ? printed.trim() : scale(number);
+  const reference = range ? { low: scale(range.low), high: scale(range.high) } : null;
+  return {
+    test: testId,
+    specimen: test.specimen,
+    value,
+    comparator,
+    unit: unit || null,
+    reference,
+    flag: flagFor(value, comparator, reference),
+    printed: { value: printed.trim(), unit: printedUnit || null },
+  };
+}
+
+const NUMBERS = /[<>]?\s*\d+(?:,\d+)?/g;
+
+export function parseWithLab(lab, pages) {
+  const results = [];
+  const notes = [];
+  const warnings = [];
+  const warn = (message) => warnings.push(message);
+  const { columns } = lab;
+  let specimen = 'blood';
+
+  pages.forEach((words, pageIndex) => {
+    const lines = toLines(words);
+    const header = lines.findIndex((l) => l.words.some((w) => lab.tableHeader.test(w.text)));
+    if (header === -1) {
+      warn(`page ${pageIndex + 1}: table header not found, page not read`);
+      return;
+    }
+    let previous = null;
+
+    for (const line of lines.slice(header + 1)) {
+      if (line.y >= lab.footerY) break;
+      const full = line.words.map((w) => w.text).join(' ');
+      const section = lab.sections.find((s) => s.pattern.test(full));
+      if (section) {
+        specimen = section.specimen;
+        previous = null;
+        continue;
+      }
+      const note = lab.notes.find((pattern) => pattern.test(full));
+      if (note) {
+        notes.push(full);
+        continue;
+      }
+      const override = lab.referenceLines?.find((r) => r.pattern.test(full));
+      if (override) {
+        const target = results.findLast((r) => r.test === override.test);
+        const range = parseRanges(full).at(-1);
+        if (target && range) {
+          target.reference = range;
+          target.flag = flagFor(target.value, target.comparator, range);
+        }
+        continue;
+      }
+      if (lab.ignore.some((pattern) => pattern.test(full))) continue;
+
+      const name = cell(line, columns.name);
+      const value = cell(line, columns.result);
+      const unit = cell(line, columns.unit, '');
+      const referenceText = cell(line, columns.reference);
+      const testId = name ? findTest(lab.tests, name, specimen) : undefined;
+      // Words with no test name and no number are a remark under the result above.
+      if (value && !name && !/^[<>]?\s*\d/.test(value)) {
+        notes.push(value);
+        continue;
+      }
+
+      if (!value) {
+        if (testId) warn(`${testId}: name found but no result`);
+        continue;
+      }
+      if (!name && previous && lab.secondUnitLines) {
+        previous.alternate = {
+          value: toNumber(value) ?? value,
+          unit,
+          reference: parseRanges(referenceText)[0] ?? null,
+        };
+        previous = null;
+        continue;
+      }
+      if (!testId) {
+        warn(`page ${pageIndex + 1}: unread line "${full}"`);
+        continue;
+      }
+
+      // "Risco Elevado > 5,0" names the bad side, so it is an upper limit, not a lower one.
+      const ranges = lab.riskAbove?.test(referenceText)
+        ? parseRanges(referenceText).map((r) => ({ low: null, high: r.low }))
+        : parseRanges(referenceText);
+      const numbers = value.match(NUMBERS) ?? [];
+      const percentId = `${testId}_pct`;
+
+      if (lab.dualUnits?.specimen === specimen && lab.dualUnits.tests.includes(testId)) {
+        // Sediment counts are printed twice: per microscope field, then per µL.
+        const [perField, perMicrolitre] = numbers;
+        // The reference cell is two upper limits, "< per field - < per µL".
+        const [fieldLimit, microlitreLimit] = (referenceText.match(NUMBERS) ?? []).map((n) => {
+          const high = toNumber(n.replace(/[<>\s]/g, ''));
+          return { low: null, high };
+        });
+        const result = measure(testId, perMicrolitre ?? value, '/uL', microlitreLimit, warn);
+        result.alternate = { value: perField, unit: '/field', reference: fieldLimit ?? null };
+        results.push(result);
+        previous = null;
+        continue;
+      }
+
+      if (percentId in CATALOG) {
+        if (numbers.length < 2) {
+          warn(`${testId}: expected a count and a percentage, got "${value}"`);
+          continue;
+        }
+        const countUnit = lab.differentialUnit ?? unit;
+        results.push(measure(testId, numbers[0], countUnit, ranges[0], warn));
+        results.push(measure(percentId, numbers[1], '%', ranges[1], warn));
+        previous = null;
+        continue;
+      }
+
+      // "9,99 (A)" carries a footnote mark that is not part of the value.
+      const cleaned = value.replace(/\s*\([A-Z]\)$/, '');
+      const result = measure(testId, cleaned, unit === 'pH' ? '' : unit, ranges[0], warn);
+      results.push(result);
+      previous = result;
+    }
+  });
+
+  const seen = new Set();
+  for (const result of results) {
+    if (seen.has(result.test)) warn(`${result.test}: read more than once`);
+    seen.add(result.test);
+  }
+  if (results.length === 0) warn('no results read');
+  return { results, notes, warnings };
+}
