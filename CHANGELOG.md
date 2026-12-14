@@ -16,3 +16,4 @@ Open work is listed in [TODO.md](TODO.md).
 - Reads TEST IT Lab reports.
 - Reads Affidea reports.
 - A guide to fixing a parser or writing one for a new lab by hand.
+- Sign in with a user name and password. Each user sees only the people they added.
