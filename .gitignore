@@ -1,0 +1,9 @@
+# Real health data never goes into this public repository
+data/
+reports/
+samples/
+*.pdf
+
+.env*
+node_modules/
+dist/
