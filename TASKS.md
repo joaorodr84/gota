@@ -3,7 +3,7 @@
 Every task carries an ID of the form `GOTA-<n>`. IDs are assigned once, never reused, and never
 renumbered.
 
-**Next ID to assign: `GOTA-11`**
+**Next ID to assign: `GOTA-17`**
 
 If this file and history ever disagree, history wins:
 
@@ -15,9 +15,15 @@ git log --oneline | grep -oE 'GOTA-[0-9]+' | sort -t- -k2 -n | tail -1
 
 | ID | Pri | Task | Status | Commit |
 | --- | --- | --- | --- | --- |
-| GOTA-5 | P2 | Storage for people, results and per-lab dated references | open | — |
+| GOTA-5 | P1 | Postgres storage for people, results and per-lab dated references | open | — |
 | GOTA-6 | P2 | Results page for one person across labs | open | — |
 | GOTA-7 | P2 | Choose which reference ranges to apply | open | — |
+| GOTA-11 | P1 | Login with password and sessions; each user sees only their own people | open | — |
+| GOTA-12 | P1 | Upload reports and store the PDF files, encrypted, in Postgres | open | — |
+| GOTA-13 | P1 | Web app shell: sign in and manage people, in Portuguese and English | open | — |
+| GOTA-14 | P1 | Screen to add reports: read, review, choose the person, save | open | — |
+| GOTA-15 | P2 | Report list: download, delete, export a person's data, change password | open | — |
+| GOTA-16 | P1 | One-command setup, Docker Compose for Postgres, and running instructions | open | — |
 
 ## Done
 
