@@ -34,3 +34,5 @@ Postgres was chosen by the owner over the local SQLite proposed in Era 2. Lab li
 There is no sign-up page: users are created from the command line by whoever runs the server, which removes a whole class of attack from a health database. Passwords use scrypt from Node itself, not an added Argon2 dependency (GOTA-11).
 
 The PDF files live in the database, encrypted with a key kept outside it, so a stolen dump does not give them away. The results themselves stay in plain columns so they can be queried. The server parses every upload again instead of trusting values sent by the browser (GOTA-12).
+
+The front end is plain JavaScript modules with no framework and no build step, so a parser and a screen can be changed with a text editor. Elements are built node by node, so nothing read from a PDF can become markup, and the content security policy allows no inline code (GOTA-13).

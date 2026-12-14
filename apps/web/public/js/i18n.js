@@ -1,0 +1,99 @@
+// Every key must exist in both languages; test/i18n.test.js checks it.
+export const STRINGS = {
+  pt: {
+    results: 'Resultados', reports: 'Relatórios', add: 'Adicionar', people: 'Pessoas', account: 'Conta',
+    username: 'Utilizador', password: 'Palavra-passe', signIn: 'Entrar', signOut: 'Sair',
+    tagline: 'As suas análises, de todos os laboratórios, num só sítio.',
+    person: 'Pessoa', name: 'Nome', birthDate: 'Data de nascimento', beneficiary: 'N.º de beneficiário',
+    addPerson: 'Adicionar pessoa', save: 'Guardar', saved: 'Guardado', cancel: 'Cancelar', edit: 'Editar',
+    delete: 'Eliminar', confirmDeletePerson: 'Eliminar {name} e todos os seus relatórios? Não é possível anular.',
+    confirmDeleteReport: 'Eliminar o relatório de {date}? Não é possível anular.',
+    noPeople: 'Ainda não há pessoas. Adicione um relatório e a pessoa é criada a partir dele.',
+    noResults: 'Ainda não há resultados. Adicione o primeiro relatório em PDF.',
+    addReports: 'Adicionar relatórios', dropHere: 'Largue aqui os PDF das análises', chooseFiles: 'Escolher ficheiros',
+    labsRead: 'Laboratórios reconhecidos: LABETO, TEST IT Lab e Affidea.',
+    reading: 'A ler…', found: '{count} resultados, colheita de {date}', newPerson: 'Nova pessoa: {name}',
+    choosePerson: 'Escolher pessoa', alreadySaved: 'Este ficheiro já está guardado para esta pessoa.',
+    hasWarnings: 'Há linhas que não foram compreendidas. Confirme no PDF antes de guardar.',
+    saveAnyway: 'Guardar mesmo assim', saveReport: 'Guardar relatório', check: 'Ver o que foi lido',
+    compareWith: 'Comparar com', ownLimits: 'Os valores de cada relatório', labLimits: 'Valores de {lab}',
+    onlyOut: 'Só fora do intervalo', testName: 'Análise', latest: 'Último', position: 'Entre os postes',
+    trend: 'Evolução', date: 'Data', lab: 'Laboratório', value: 'Resultado', limits: 'Valores de referência',
+    above: 'acima', below: 'abaixo', fallback: 'do próprio relatório', allInRange: 'Nada fora do intervalo.',
+    summary: '{count} relatórios, de {from} a {to}', summaryOne: '1 relatório, de {from}',
+    limitsForTest: 'Valores de referência desta análise', followPage: 'O mesmo que a página',
+    otherUnit: 'Alguns resultados usam outra unidade e não estão no gráfico.',
+    doctor: 'Pedido por', file: 'Ficheiro', download: 'Descarregar', exportData: 'Exportar dados (JSON)',
+    changePassword: 'Alterar palavra-passe', currentPassword: 'Palavra-passe atual', newPassword: 'Nova palavra-passe',
+    language: 'Idioma',
+    groupCount: 'Hemograma', groupKidney: 'Açúcar e rins', groupLipids: 'Gorduras', groupLiver: 'Fígado',
+    groupSalts: 'Ionograma', groupUrine: 'Urina',
+    wrong_login: 'Utilizador ou palavra-passe errados.', too_many_attempts: 'Demasiadas tentativas. Espere 15 minutos.',
+    unknown_lab: 'Este laboratório não é reconhecido.', not_a_pdf: 'O ficheiro não é um PDF.',
+    unreadable_pdf: 'Não foi possível ler este PDF.', too_large: 'O ficheiro tem mais de 10 MB.',
+    no_date: 'Não foi encontrada a data da colheita.', name_required: 'Indique o nome.', bad_date: 'A data não é válida.',
+    password_too_short: 'Use pelo menos 10 caracteres.', wrong_password: 'A palavra-passe atual está errada.',
+    server_error: 'O servidor não conseguiu concluir o pedido. Tente de novo.',
+  },
+  en: {
+    results: 'Results', reports: 'Reports', add: 'Add', people: 'People', account: 'Account',
+    username: 'User name', password: 'Password', signIn: 'Sign in', signOut: 'Sign out',
+    tagline: 'Your blood tests, from every lab, in one place.',
+    person: 'Person', name: 'Name', birthDate: 'Date of birth', beneficiary: 'Beneficiary number',
+    addPerson: 'Add person', save: 'Save', saved: 'Saved', cancel: 'Cancel', edit: 'Edit',
+    delete: 'Delete', confirmDeletePerson: 'Delete {name} and all their reports? This cannot be undone.',
+    confirmDeleteReport: 'Delete the report of {date}? This cannot be undone.',
+    noPeople: 'No people yet. Add a report and the person is created from it.',
+    noResults: 'No results yet. Add the first PDF report.',
+    addReports: 'Add reports', dropHere: 'Drop your blood test PDFs here', chooseFiles: 'Choose files',
+    labsRead: 'Labs recognised: LABETO, TEST IT Lab and Affidea.',
+    reading: 'Reading…', found: '{count} results, sample taken {date}', newPerson: 'New person: {name}',
+    choosePerson: 'Choose a person', alreadySaved: 'This file is already saved for this person.',
+    hasWarnings: 'Some lines were not understood. Check the PDF before saving.',
+    saveAnyway: 'Save anyway', saveReport: 'Save report', check: 'See what was read',
+    compareWith: 'Compare with', ownLimits: 'Each report’s own limits', labLimits: '{lab} limits',
+    onlyOut: 'Only out of range', testName: 'Test', latest: 'Latest', position: 'Between the posts',
+    trend: 'Trend', date: 'Date', lab: 'Lab', value: 'Result', limits: 'Reference limits',
+    above: 'above', below: 'below', fallback: 'from the report itself', allInRange: 'Nothing out of range.',
+    summary: '{count} reports, {from} to {to}', summaryOne: '1 report, {from}',
+    limitsForTest: 'Reference limits for this test', followPage: 'Same as the page',
+    otherUnit: 'Some results use another unit and are not in the chart.',
+    doctor: 'Requested by', file: 'File', download: 'Download', exportData: 'Export data (JSON)',
+    changePassword: 'Change password', currentPassword: 'Current password', newPassword: 'New password',
+    language: 'Language',
+    groupCount: 'Blood count', groupKidney: 'Sugar and kidneys', groupLipids: 'Lipids', groupLiver: 'Liver',
+    groupSalts: 'Electrolytes', groupUrine: 'Urine',
+    wrong_login: 'Wrong user name or password.', too_many_attempts: 'Too many attempts. Wait 15 minutes.',
+    unknown_lab: 'This lab is not recognised.', not_a_pdf: 'The file is not a PDF.',
+    unreadable_pdf: 'This PDF could not be read.', too_large: 'The file is larger than 10 MB.',
+    no_date: 'No sample date was found.', name_required: 'Enter the name.', bad_date: 'The date is not valid.',
+    password_too_short: 'Use at least 10 characters.', wrong_password: 'The current password is wrong.',
+    server_error: 'The server could not finish that. Try again.',
+  },
+};
+
+const stored = () => {
+  try {
+    return localStorage.getItem('gota.language');
+  } catch {
+    return null;
+  }
+};
+export let language = stored() ?? (globalThis.navigator?.language?.startsWith('pt') ? 'pt' : 'en');
+
+export function setLanguage(next) {
+  language = next;
+  try {
+    localStorage.setItem('gota.language', next);
+  } catch {
+    // Without storage the choice lasts until the page is closed.
+  }
+}
+
+export const t = (key, values = {}) =>
+  (STRINGS[language][key] ?? STRINGS[language].server_error).replace(/\{(\w+)\}/g, (_, k) => values[k]);
+
+const locale = () => (language === 'pt' ? 'pt-PT' : 'en-GB');
+export const formatDate = (iso, month = 'short') =>
+  new Intl.DateTimeFormat(locale(), { day: 'numeric', month, year: 'numeric', timeZone: 'UTC' }).format(new Date(`${iso}T00:00:00Z`));
+export const formatNumber = (n) => new Intl.NumberFormat(locale(), { maximumFractionDigits: 3, useGrouping: false }).format(n);

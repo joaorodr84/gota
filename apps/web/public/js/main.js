@@ -1,0 +1,77 @@
+import { api, whenSignedOut } from './api.js';
+import { h } from './dom.js';
+import { language, t } from './i18n.js';
+import { loginView } from './views/login.js';
+import { peopleView } from './views/people.js';
+
+const VIEWS = { people: peopleView };
+const root = document.getElementById('app');
+const state = { username: null, people: [], personId: null };
+let drawing = 0;
+
+const page = () => (location.hash.slice(2) in VIEWS ? location.hash.slice(2) : 'people');
+const person = () => state.people.find((p) => p.id === state.personId) ?? state.people[0] ?? null;
+
+async function refreshPeople() {
+  state.people = await api('GET', '/people');
+}
+
+function signedOut() {
+  state.username = null;
+  drawing += 1;
+  document.documentElement.lang = language === 'pt' ? 'pt-PT' : 'en';
+  root.replaceChildren(loginView(start));
+}
+
+async function render() {
+  if (!state.username) return;
+  const turn = (drawing += 1);
+  const name = page();
+  document.documentElement.lang = language === 'pt' ? 'pt-PT' : 'en';
+
+  const picker = h('select', {
+    'aria-label': t('person'),
+    onchange: () => { state.personId = Number(picker.value); render(); },
+  }, state.people.map((p) => h('option', { value: p.id }, p.name)));
+  picker.value = person()?.id ?? '';
+
+  const content = await VIEWS[name]({
+    person: person(),
+    people: state.people,
+    username: state.username,
+    refreshPeople,
+    selectPerson: (id) => (state.personId = id),
+    reload: async () => { await refreshPeople(); render(); },
+    redraw: render,
+    goAdd: () => (location.hash = '#/add'),
+    signOut: async () => { await api('POST', '/logout'); signedOut(); },
+  });
+  // A slower, older page must not replace the one asked for since.
+  if (turn !== drawing) return;
+
+  root.replaceChildren(
+    h('header', { class: 'top' },
+      h('div', { class: 'top-inner' },
+        h('a', { class: 'logo', href: '#/people' }, h('img', { src: '/favicon.svg', alt: '' }), 'Gota'),
+        h('nav', {}, Object.keys(VIEWS).map((key) =>
+          h('a', { href: `#/${key}`, 'aria-current': key === name ? 'page' : null }, t(key)))),
+        state.people.length > 0 && picker,
+      ),
+    ),
+    h('main', {}, content),
+  );
+}
+
+async function start() {
+  try {
+    state.username = (await api('GET', '/me')).username;
+    await refreshPeople();
+    await render();
+  } catch (error) {
+    if (error.status !== 401) root.replaceChildren(h('p', { class: 'error' }, t(error.message)));
+  }
+}
+
+whenSignedOut(signedOut);
+addEventListener('hashchange', render);
+start();

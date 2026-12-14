@@ -1,0 +1,70 @@
+// What the results page shows, worked out from the stored history. No DOM here.
+
+export const LABS = { labeto: 'LABETO', testit: 'TEST IT Lab', affidea: 'Affidea' };
+
+export const GROUPS = [
+  ['groupCount', /^(erythrocytes|haemoglobin|haematocrit|mcv|mch|mchc|rdw|leucocytes|neutrophils|eosinophils|basophils|lymphocytes|monocytes|platelets|mpv|pdw)(_pct)?$/],
+  ['groupKidney', /^(glucose|urea|creatinine|uric_acid)$/],
+  ['groupLipids', /^(cholesterol_|atherogenic|triglycerides)/],
+  ['groupLiver', /^(ast|alt|ggt|alkaline_phosphatase|bilirubin_)/],
+  ['groupSalts', /^(sodium|potassium|chloride)$/],
+  ['groupUrine', /^urine_/],
+];
+
+/**
+ * The limits a measurement is judged against. `source` is "report" (its own),
+ * "lab:<id>" (that lab's latest) or "range:<id>" (one particular printed range).
+ * A choice with nothing for this test and unit falls back to the report's own.
+ */
+export function limitsFor(measurement, source, references) {
+  const own = { low: measurement.low, high: measurement.high, lab: measurement.lab, fallback: false };
+  if (source === 'report') return own;
+  const [kind, key] = source.split(':');
+  const chosen = references
+    .filter((r) => r.test === measurement.test && r.unit === measurement.unit)
+    .filter((r) => (kind === 'lab' ? r.lab === key : r.id === Number(key)))
+    .sort((a, b) => a.lastSeen.localeCompare(b.lastSeen))
+    .at(-1);
+  return chosen ? { low: chosen.low, high: chosen.high, lab: chosen.lab, fallback: false } : { ...own, fallback: true };
+}
+
+/** One entry per test, oldest measurement first. `flagFor` is the parsers' own rule. */
+export function buildTests(history, choice, flagFor) {
+  const reports = new Map(history.reports.map((r) => [r.id, r]));
+  const tests = new Map();
+  for (const result of history.results) {
+    const report = reports.get(result.reportId);
+    const measurement = { ...result, date: report.collectedOn, lab: report.lab, value: result.number ?? result.text };
+    const source = choice.tests[result.test] ?? choice.default;
+    measurement.limits = limitsFor(measurement, source, history.references);
+    measurement.flag = flagFor(measurement.value, measurement.comparator, measurement.limits);
+    if (!tests.has(result.test)) tests.set(result.test, []);
+    tests.get(result.test).push(measurement);
+  }
+  return [...tests].map(([id, measurements]) => {
+    measurements.sort((a, b) => a.date.localeCompare(b.date));
+    const latest = measurements.at(-1);
+    // Numbers in different units do not belong on one line.
+    const series = measurements.filter((m) => typeof m.value === 'number' && m.unit === latest.unit);
+    const mixedUnits = measurements.some((m) => typeof m.value === 'number' && m.unit !== latest.unit);
+    const out = latest.flag === 'high' || latest.flag === 'low';
+    return { id, measurements, latest, series, mixedUnits, out };
+  });
+}
+
+export function groupTests(tests) {
+  const order = (id) => GROUPS.findIndex(([, pattern]) => pattern.test(id));
+  return GROUPS.map(([key], index) => [key, tests.filter((test) => order(test.id) === index)]).filter(
+    ([, list]) => list.length > 0,
+  );
+}
+
+/** Where the posts and the dot go, each as a fraction of the track. */
+export function gaugePositions(value, { low, high }) {
+  if (typeof value !== 'number' || (low === null && high === null)) return null;
+  const span = low !== null && high !== null ? high - low || 1 : Math.abs(high ?? low) || 1;
+  const from = low !== null ? low - span * 0.5 : Math.min(0, value);
+  const to = high !== null ? high + span * 0.5 : Math.max(low + span, value);
+  const at = (n) => (n === null ? null : Math.min(1, Math.max(0, (n - from) / (to - from || 1))));
+  return { low: at(low), high: at(high), value: at(value) };
+}

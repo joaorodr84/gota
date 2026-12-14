@@ -18,6 +18,7 @@ Open work is listed in [TODO.md](TODO.md).
 - A guide to fixing a parser or writing one for a new lab by hand.
 - Sign in with a user name and password. Each user sees only the people they added.
 - Uploaded reports are read on the server and saved with their PDF, which is encrypted in the database.
+- A web page to sign in and add, change or remove people, in Portuguese or English.
 
 ### Fixed
 
