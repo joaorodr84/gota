@@ -26,3 +26,7 @@ Affidea repeats earlier results in a last column, which is not read, and prints 
 The guide was written with the parsers, while the reasons were fresh, so a layout change can be handled without AI (GOTA-8).
 
 For storage, a local encrypted database is proposed over a hosted one, pending a decision (GOTA-10).
+
+## Era 3 — The web app (14 December 2026)
+
+Postgres was chosen by the owner over the local SQLite proposed in Era 2. Lab limits got their own table, so they outlive the reports they came from (GOTA-5).

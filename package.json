@@ -1,0 +1,14 @@
+{
+  "name": "gota",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "workspaces": ["apps/*"],
+  "scripts": {
+    "setup": "node scripts/setup.mjs",
+    "user": "node --env-file=.env apps/server/bin/user.js",
+    "start": "node --env-file=.env apps/server/src/main.js",
+    "test": "npm test --workspaces --if-present"
+  },
+  "engines": { "node": ">=22" }
+}

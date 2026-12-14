@@ -15,7 +15,6 @@ git log --oneline | grep -oE 'GOTA-[0-9]+' | sort -t- -k2 -n | tail -1
 
 | ID | Pri | Task | Status | Commit |
 | --- | --- | --- | --- | --- |
-| GOTA-5 | P1 | Postgres storage for people, results and per-lab dated references | open | — |
 | GOTA-6 | P2 | Results page for one person across labs | open | — |
 | GOTA-7 | P2 | Choose which reference ranges to apply | open | — |
 | GOTA-11 | P1 | Login with password and sessions; each user sees only their own people | open | — |
@@ -29,6 +28,7 @@ git log --oneline | grep -oE 'GOTA-[0-9]+' | sort -t- -k2 -n | tail -1
 
 | ID | Pri | Task | Status | Date | Commit |
 | --- | --- | --- | --- | --- | --- |
+| GOTA-5 | P1 | Postgres storage for people, results and per-lab dated references | done | 2026-12-14 | — |
 | GOTA-10 | P2 | Propose how to store and secure people's results | done | 2026-12-14 | — |
 | GOTA-8 | P2 | Guide to tweaking a parser or writing a new one by hand | done | 2026-12-14 | — |
 | GOTA-9 | P1 | Parser for Affidea, with synthetic fixtures | done | 2026-12-14 | — |

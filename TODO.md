@@ -10,7 +10,6 @@ Every item has a `[P1]`–`[P4]` tag, assigned when it is added. **P1** do next 
 
 ## Backlog
 
-- **GOTA-5 · [P1]** Postgres storage for people, results and per-lab dated references.
 - **GOTA-6 · [P2]** Results page for one person across labs.
 - **GOTA-7 · [P2]** Choose which reference ranges to apply.
 - **GOTA-11 · [P1]** Login with password and sessions; each user sees only their own people.

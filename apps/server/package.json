@@ -1,0 +1,15 @@
+{
+  "name": "@gota/server",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "test": "node --test --test-concurrency=1 test/*.test.js"
+  },
+  "dependencies": {
+    "@fontsource/atkinson-hyperlegible-next": "^5.3.1",
+    "@gota/parsers": "0.1.0",
+    "pdfjs-dist": "^6.0.0",
+    "pg": "^8.16.0"
+  }
+}
