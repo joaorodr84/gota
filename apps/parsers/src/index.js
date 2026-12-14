@@ -1,8 +1,9 @@
 import { parseWithLab, toLines } from './engine.js';
+import labeto from './labs/labeto.js';
 
 export { extractPages } from './pdf.js';
 export { CATALOG } from './catalog.js';
-export const LABS = [];
+export const LABS = [labeto];
 
 /** The report as plain text, one printed line per line: what `detect` and `report` search. */
 export const asText = (pages) =>

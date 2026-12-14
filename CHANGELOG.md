@@ -12,3 +12,4 @@ Open work is listed in [TODO.md](TODO.md).
 ### Added
 
 - A command that turns a report PDF into JSON, with one catalogue of tests shared by all labs.
+- Reads LABETO reports.

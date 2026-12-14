@@ -16,3 +16,5 @@ Parsers came first, as `apps/parsers`, so the future web app can import them. On
 reading and each lab is a short settings file, chosen over three separate programs so that a layout
 change is an edit to a list or a number. Every unread line in the result column raises a warning
 (GOTA-4).
+
+LABETO prints SI units on a second line, per-age limits for one enzyme and two counts for urine sediment. (GOTA-2)
