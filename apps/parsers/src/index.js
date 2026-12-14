@@ -1,9 +1,10 @@
 import { parseWithLab, toLines } from './engine.js';
 import labeto from './labs/labeto.js';
+import testit from './labs/testit.js';
 
 export { extractPages } from './pdf.js';
 export { CATALOG } from './catalog.js';
-export const LABS = [labeto];
+export const LABS = [labeto, testit];
 
 /** The report as plain text, one printed line per line: what `detect` and `report` search. */
 export const asText = (pages) =>
