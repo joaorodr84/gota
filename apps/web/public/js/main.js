@@ -4,13 +4,14 @@ import { language, t } from './i18n.js';
 import { addView } from './views/add.js';
 import { loginView } from './views/login.js';
 import { peopleView } from './views/people.js';
+import { resultsView } from './views/results.js';
 
-const VIEWS = { add: addView, people: peopleView };
+const VIEWS = { results: resultsView, add: addView, people: peopleView };
 const root = document.getElementById('app');
 const state = { username: null, people: [], personId: null };
 let drawing = 0;
 
-const page = () => (location.hash.slice(2) in VIEWS ? location.hash.slice(2) : 'people');
+const page = () => (location.hash.slice(2) in VIEWS ? location.hash.slice(2) : 'results');
 const person = () => state.people.find((p) => p.id === state.personId) ?? state.people[0] ?? null;
 
 async function refreshPeople() {
@@ -53,7 +54,7 @@ async function render() {
   root.replaceChildren(
     h('header', { class: 'top' },
       h('div', { class: 'top-inner' },
-        h('a', { class: 'logo', href: '#/people' }, h('img', { src: '/favicon.svg', alt: '' }), 'Gota'),
+        h('a', { class: 'logo', href: '#/results' }, h('img', { src: '/favicon.svg', alt: '' }), 'Gota'),
         h('nav', {}, Object.keys(VIEWS).map((key) =>
           h('a', { href: `#/${key}`, 'aria-current': key === name ? 'page' : null }, t(key)))),
         state.people.length > 0 && picker,

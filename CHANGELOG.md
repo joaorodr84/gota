@@ -20,6 +20,8 @@ Open work is listed in [TODO.md](TODO.md).
 - Uploaded reports are read on the server and saved with their PDF, which is encrypted in the database.
 - A web page to sign in and add, change or remove people, in Portuguese or English.
 - Drop one or several PDF reports, check what was read, choose the person and save.
+- A results page with each person's tests across labs: the latest value between its reference limits, the trend, and a chart and history on demand.
+- Choose whether results are judged against each report's own limits or a lab's, for the whole page or one test.
 
 ### Fixed
 

@@ -36,3 +36,5 @@ There is no sign-up page: users are created from the command line by whoever run
 The PDF files live in the database, encrypted with a key kept outside it, so a stolen dump does not give them away. The results themselves stay in plain columns so they can be queried. The server parses every upload again instead of trusting values sent by the browser (GOTA-12).
 
 The front end is plain JavaScript modules with no framework and no build step, so a parser and a screen can be changed with a text editor. Elements are built node by node, so nothing read from a PDF can become markup, and the content security policy allows no inline code (GOTA-13).
+
+The results page draws each value between the two posts of its reference range. Charts give every date its own limits instead of one band, because labs differ. The chart is hand-written SVG: a charting library would have been the largest thing in the app (GOTA-6, GOTA-7).
