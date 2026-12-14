@@ -24,3 +24,5 @@ TEST IT prints one limit in a note under the result and words the atherogenic in
 Affidea repeats earlier results in a last column, which is not read, and prints remarks in the result column, which are kept as notes. (GOTA-9)
 
 The guide was written with the parsers, while the reasons were fresh, so a layout change can be handled without AI (GOTA-8).
+
+For storage, a local encrypted database is proposed over a hosted one, pending a decision (GOTA-10).

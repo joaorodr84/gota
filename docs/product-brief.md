@@ -11,11 +11,12 @@
 ## Constraints
 
 - Parsers run without AI. They are documented so they can be written or adjusted by hand.
-- Two lab layouts to start with.
+- Three lab layouts to start with.
 - Real reports and results never enter this repository.
 
 ## Open questions
 
-- Stack. Proposed: everything in the browser (PDF.js), data kept in local files.
+- Where data is kept: see [storage-and-security.md](storage-and-security.md). The parsers are
+  JavaScript with PDF.js, in `apps/parsers`; the web app will go in `apps/web`.
 - Interface language.
-- Whether any report is a scan, which would need OCR.
+- Whether any future report is a scan, which would need OCR (the first three labs are not).
