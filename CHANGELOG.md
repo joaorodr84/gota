@@ -15,3 +15,4 @@ Open work is listed in [TODO.md](TODO.md).
 - Reads LABETO reports.
 - Reads TEST IT Lab reports.
 - Reads Affidea reports.
+- A guide to fixing a parser or writing one for a new lab by hand.

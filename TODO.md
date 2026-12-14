@@ -13,4 +13,3 @@ Every item has a `[P1]`–`[P4]` tag, assigned when it is added. **P1** do next 
 - **GOTA-5 · [P2]** Storage for people, results and per-lab dated references.
 - **GOTA-6 · [P2]** Results page for one person across labs.
 - **GOTA-7 · [P2]** Choose which reference ranges to apply.
-- **GOTA-8 · [P2]** Guide to tweaking a parser or writing a new one by hand.

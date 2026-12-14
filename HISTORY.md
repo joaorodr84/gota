@@ -22,3 +22,5 @@ LABETO prints SI units on a second line, per-age limits for one enzyme and two c
 TEST IT prints one limit in a note under the result and words the atherogenic index as the risk side, which a plain range reading gets backwards. (GOTA-3)
 
 Affidea repeats earlier results in a last column, which is not read, and prints remarks in the result column, which are kept as notes. (GOTA-9)
+
+The guide was written with the parsers, while the reasons were fresh, so a layout change can be handled without AI (GOTA-8).
