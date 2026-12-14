@@ -1,12 +1,14 @@
 import { api, whenSignedOut } from './api.js';
 import { h } from './dom.js';
 import { language, t } from './i18n.js';
+import { accountView } from './views/account.js';
 import { addView } from './views/add.js';
 import { loginView } from './views/login.js';
 import { peopleView } from './views/people.js';
+import { reportsView } from './views/reports.js';
 import { resultsView } from './views/results.js';
 
-const VIEWS = { results: resultsView, add: addView, people: peopleView };
+const VIEWS = { results: resultsView, reports: reportsView, add: addView, people: peopleView, account: accountView };
 const root = document.getElementById('app');
 const state = { username: null, people: [], personId: null };
 let drawing = 0;
