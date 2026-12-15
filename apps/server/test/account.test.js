@@ -158,3 +158,25 @@ test('deleting leaves nothing of the user and every row of the other user', { sk
   assert.equal((await call('GET', '/me')).status, 401);
   assert.equal((await call('GET', '/me', { token: RUI_TOKEN })).status, 200);
 });
+
+test('asking for the password again is locked like sign-in, so a stolen session cannot guess it', { skip }, async () => {
+  const token = 'invented-token-of-lia';
+  const lia = await seed(db.pool, KEY, { username: 'lia', token });
+  await db.pool.query('update app_user set password_hash = $1 where id = $2', [await hashPassword(PASSWORD), lia.user]);
+  const wrong = () => call('DELETE', '/me', { token, body: { confirm: 'lia', password: 'a-wrong-password-again' } });
+  const change = (current) => call('POST', '/password', { token, body: { current, next: 'a-new-long-password-1' } });
+  for (let i = 0; i < 4; i += 1) assert.equal((await wrong()).status, 403);
+  // The fifth wrong try is answered as wrong; from then on even the right password is refused,
+  // on both routes that ask for it.
+  assert.equal((await change('a-wrong-password-again')).status, 403);
+  assert.equal((await wrong()).status, 429);
+  assert.equal((await change(PASSWORD)).status, 429);
+  assert.equal((await call('DELETE', '/me', { token, body: { confirm: 'lia', password: PASSWORD } })).status, 429);
+  assert.equal(Number((await db.pool.query('select count(*) from app_user where id = $1', [lia.user])).rows[0].count), 1);
+  // The same lock stops the sign-in form, which is the point of sharing it.
+  const login = await fetch(`${origin}/api/login`, {
+    method: 'POST', headers: { 'x-gota': '1', 'content-type': 'application/json' },
+    body: JSON.stringify({ username: 'lia', password: PASSWORD }),
+  });
+  assert.equal(login.status, 429);
+});

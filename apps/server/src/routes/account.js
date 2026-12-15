@@ -1,5 +1,6 @@
 import { decrypt, verifyPassword } from '../crypto.js';
 import { HttpError, readJson, send } from '../http.js';
+import { lockedFor, recordFailure, userKey } from '../login-lock.js';
 import { exportMedication } from './medication.js';
 import { loadHistory } from './reports.js';
 
@@ -54,8 +55,14 @@ export function accountRoutes({ pool, fileKey, secureCookies }) {
     const { password, confirm } = await readJson(request);
     if (typeof password !== 'string' || typeof confirm !== 'string') throw new HttpError(400, 'bad_request');
     if (confirm.trim().toLowerCase() !== user.username) throw new HttpError(400, 'confirm_mismatch');
+    // A stolen session must not be a way to guess the password: the sign-in lock counts these too.
+    const key = userKey(user.username);
+    if (await lockedFor(pool, key, key)) throw new HttpError(429, 'too_many_attempts');
     const { rows } = await pool.query('select password_hash from app_user where id = $1', [user.id]);
-    if (!(await verifyPassword(password, rows[0].password_hash))) throw new HttpError(403, 'wrong_password');
+    if (!(await verifyPassword(password, rows[0].password_hash))) {
+      await recordFailure(pool, [key]);
+      throw new HttpError(403, 'wrong_password');
+    }
     await pool.query('delete from app_user where id = $1', [user.id]);
     send(response, 204, undefined, {
       'set-cookie': `gota_session=; HttpOnly; SameSite=Strict; Path=/; Max-Age=0${secureCookies ? '; Secure' : ''}`,

@@ -15,6 +15,8 @@ const SECURITY_HEADERS = {
   'x-content-type-options': 'nosniff',
   'referrer-policy': 'no-referrer',
   'cross-origin-resource-policy': 'same-origin',
+  // A page that opened this one cannot keep a handle on it.
+  'cross-origin-opener-policy': 'same-origin',
 };
 
 // Longer than a healthy query takes, shorter than a platform waits before it gives up on a check.

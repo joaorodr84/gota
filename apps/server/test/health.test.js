@@ -45,3 +45,16 @@ test('only /health is open: the rest still needs the right Host', async () => {
   assert.equal((await fetch(`${origin}/health/extra`)).status, 421);
   assert.equal((await fetch(`${origin}/api/me`)).status, 421);
 });
+
+test('every answer carries the security headers, errors and static files included', async () => {
+  const origin = await serve({ query: async () => ({ rows: [{}] }) });
+  // A wrong Host is refused (421) before anything else; the headers must be there on that too.
+  for (const response of [await fetch(`${origin}/health`), await fetch(`${origin}/`), await fetch(`${origin}/api/me`)]) {
+    assert.match(response.headers.get('content-security-policy'), /default-src 'self'/);
+    assert.match(response.headers.get('content-security-policy'), /frame-ancestors 'none'/);
+    assert.equal(response.headers.get('x-content-type-options'), 'nosniff');
+    assert.equal(response.headers.get('referrer-policy'), 'no-referrer');
+    assert.equal(response.headers.get('cross-origin-opener-policy'), 'same-origin');
+    assert.equal(response.headers.get('cross-origin-resource-policy'), 'same-origin');
+  }
+});

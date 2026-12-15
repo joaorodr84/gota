@@ -1,5 +1,6 @@
 import { hashPassword, newToken, sha256, verifyPassword } from '../crypto.js';
 import { HttpError, readJson, send } from '../http.js';
+import { lockedFor, recordFailure, userKey } from '../login-lock.js';
 import { JOB } from '../alerts-job.js';
 import { jobStatus } from '../job-runs.js';
 import { context, open } from '../sealed.js';
@@ -7,11 +8,6 @@ import { matchingStep, normaliseRecoveryCode } from '../totp.js';
 import { ownPerson } from './people.js';
 
 const SESSION_DAYS = 7;
-// One name is locked after 5 wrong passwords. One address gets 20, more than a household sharing a
-// connection will make by mistake and fewer than a script guessing across many names would need.
-const MAX_FAILURES = 5;
-const MAX_ADDRESS_FAILURES = 20;
-const LOCK_MINUTES = 15;
 // 14, up from 10, because the app is on the internet. Accounts made earlier keep working until their
 // password is changed. Length matters more than mixing character kinds, so no other rule is added.
 export const MIN_PASSWORD = 14;
@@ -38,30 +34,6 @@ export async function currentUser(pool, request) {
 export function authRoutes({ pool, fileKey, environment = 'production', alertsExpected = false, secureCookies, requireTotp = false, clientAddress = (request) => request.socket.remoteAddress ?? 'unknown' }) {
   // Checked for unknown users too, so the answer takes as long either way.
   const decoy = hashPassword(newToken());
-
-  // The lock lives in Postgres: kept in memory, a restart would clear it, and on a host anyone can
-  // make the server restart by crashing it. The name is cut short so a stranger cannot fill the
-  // table with long made-up names; rows past their lock are removed as failures come in.
-  async function lockedFor(userKey, addressKey) {
-    const { rows } = await pool.query(
-      'select key, failures from login_failure where key = any($1) and lock_until > now()',
-      [[userKey, addressKey]],
-    );
-    return rows.some((row) => row.failures >= (row.key === userKey ? MAX_FAILURES : MAX_ADDRESS_FAILURES));
-  }
-
-  async function recordFailure(keys) {
-    await pool.query('delete from login_failure where lock_until <= now()');
-    for (const key of keys) {
-      await pool.query(
-        `insert into login_failure (key, failures, lock_until) values ($1, 1, now() + make_interval(mins => $2))
-         on conflict (key) do update set
-           failures = case when login_failure.lock_until > now() then login_failure.failures + 1 else 1 end,
-           lock_until = now() + make_interval(mins => $2)`,
-        [key, LOCK_MINUTES],
-      );
-    }
-  }
 
   /**
    * The second factor: 'ok', 'setup' (required but not set up), 'missing' or 'wrong'. Both a
@@ -91,14 +63,14 @@ export function authRoutes({ pool, fileKey, environment = 'production', alertsEx
     const { username, password, code } = await readJson(request);
     if (typeof username !== 'string' || typeof password !== 'string') throw new HttpError(400, 'bad_request');
     const name = username.trim().toLowerCase();
-    const userKey = `user:${name.slice(0, 100)}`;
+    const nameKey = userKey(name);
     const addressKey = `ip:${clientAddress(request)}`;
-    if (await lockedFor(userKey, addressKey)) throw new HttpError(429, 'too_many_attempts');
+    if (await lockedFor(pool, nameKey, addressKey)) throw new HttpError(429, 'too_many_attempts');
 
     const { rows } = await pool.query('select id, password_hash, totp_secret from app_user where username = $1', [name]);
     const ok = await verifyPassword(password, rows[0]?.password_hash ?? (await decoy));
     if (!rows[0] || !ok) {
-      await recordFailure([userKey, addressKey]);
+      await recordFailure(pool, [nameKey, addressKey]);
       throw new HttpError(401, 'wrong_login');
     }
     // Asked only once the password is right, so the answer never says whether a name exists.
@@ -106,11 +78,11 @@ export function authRoutes({ pool, fileKey, environment = 'production', alertsEx
     if (second === 'setup') throw new HttpError(403, 'totp_not_set_up');
     if (second === 'missing') throw new HttpError(401, 'code_needed');
     if (second === 'wrong') {
-      await recordFailure([userKey, addressKey]);
+      await recordFailure(pool, [nameKey, addressKey]);
       throw new HttpError(401, 'wrong_code');
     }
     // Only the name is cleared: a success must not wipe what the address has earned.
-    await pool.query('delete from login_failure where key = $1', [userKey]);
+    await pool.query('delete from login_failure where key = $1', [nameKey]);
     const token = newToken();
     await pool.query('delete from session where expires_at <= now()');
     await pool.query(`insert into session values ($1, $2, now() + make_interval(days => $3))`, [
@@ -169,8 +141,16 @@ export function authRoutes({ pool, fileKey, environment = 'production', alertsEx
     const { current, next } = await readJson(request);
     if (typeof current !== 'string' || typeof next !== 'string') throw new HttpError(400, 'bad_request');
     if (next.length < MIN_PASSWORD) throw new HttpError(400, 'password_too_short');
+    // Asked again with a session already open, so it is guessable by anyone holding the session:
+    // the same lock as the sign-in form applies.
+    const key = userKey(user.username);
+    if (await lockedFor(pool, key, key)) throw new HttpError(429, 'too_many_attempts');
     const { rows } = await pool.query('select password_hash from app_user where id = $1', [user.id]);
-    if (!(await verifyPassword(current, rows[0].password_hash))) throw new HttpError(403, 'wrong_password');
+    if (!(await verifyPassword(current, rows[0].password_hash))) {
+      await recordFailure(pool, [key]);
+      throw new HttpError(403, 'wrong_password');
+    }
+    await pool.query('delete from login_failure where key = $1', [key]);
     await pool.query('update app_user set password_hash = $1 where id = $2', [await hashPassword(next), user.id]);
     // Every other signed-in browser is signed out.
     await pool.query('delete from session where user_id = $1 and token_hash <> $2', [

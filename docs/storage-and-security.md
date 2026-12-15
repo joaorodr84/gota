@@ -18,8 +18,8 @@ Flags are computed when shown, so changing the chosen reference never rewrites r
 
 | Risk | Protection |
 | --- | --- |
-| Another person using the app | Login; passwords of 14 characters or more, hashed with scrypt; a second factor (an authenticator app code, or a one-use recovery code) for every account when `GOTA_REQUIRE_TOTP=1`; no sign-up, accounts are made only with `npm run user`; five wrong attempts lock a name, and twenty lock an address, for 15 minutes, kept in the database; each user sees only their own people |
-| Another website or device reaching it | Listens on `127.0.0.1`; `Host` header checked; session cookie is HttpOnly and SameSite=Strict; changes need a header other sites cannot send |
+| Another person using the app | Login; passwords of 14 characters or more, hashed with scrypt; a second factor (an authenticator app code, or a one-use recovery code) for every account when `GOTA_REQUIRE_TOTP=1`; no sign-up, accounts are made only with `npm run user`; five wrong attempts lock a name, and twenty lock an address, for 15 minutes, kept in the database, and **asking for the password again** (changing it, deleting the account) is counted by the same lock; each user sees only their own people |
+| Another website or device reaching it | `Host` header checked against `GOTA_ALLOWED_HOSTS` (421 otherwise); session cookie is HttpOnly, SameSite=Strict and, on the host, Secure; every change needs a header other sites cannot send; HTTPS only, with HSTS from the proxy; a content security policy that allows nothing from other origins, no framing, no sniffing, no referrer, same-origin opener and resource policies; on a laptop it still listens on `127.0.0.1` only |
 | Malicious text in a PDF | The page builds elements, never markup, and allows no inline or external code |
 | A stolen database dump | PDFs are AES-256-GCM encrypted with a key kept outside the database; passwords and sessions are stored only as hashes |
 | A stolen computer | Disk encryption (BitLocker). Gota does not do this for you |
@@ -76,6 +76,61 @@ since that backup.
 
 Not a power the app gives to anyone but the user: there is no admin who can read or delete another
 account through it.
+
+## Security review (GOTA-87, 15 December 2026)
+
+A manual pass by the author of the code, read line by line, over: sign-in, sessions, the two-factor
+step, the Host and cookie checks, the headers, every route that takes an id, uploads and their
+limits, the SQL, the static files, the logs, the export and deletion, and the Docker and workflow
+files. **It was not run against staging** (none exists yet) and **not by anyone but the author**:
+treat it as a first pass, and repeat it on staging with the real proxy in front before the first
+outside user. The `/security-review` command was not used: it reviews a diff, and the diff of this
+task is only the fixes below.
+
+**What held up** (and the test that holds it):
+
+| Area | Finding |
+| --- | --- |
+| Authorization | Every route that takes an id reaches its row through `ownPerson`, `ownReport` or `ownRecord`, which join to the signed-in user; someone else's id is a 404. The SQL that interpolates a table name uses names from a fixed list, never from the request. Other values are parameters. |
+| Sign-in | Same answer for an unknown name and a wrong password, with a decoy hash so the time matches; the second factor is asked only after the password is right; a used code cannot be used again; sessions and recovery codes are stored hashed; a new password signs out the other browsers. |
+| Cross-site | SameSite=Strict, plus the `x-gota` header on everything but GET, plus the Host check. The only GETs with an effect are downloads. |
+| Files | The static list is fixed at start-up, so no path becomes a file path. Upload sizes, pages, time and concurrency are limited. |
+| Logs and errors | No health data, tested with invented names. A 500 says nothing about the cause. |
+
+**Found and fixed in this task:**
+
+1. **A stolen session could guess the password.** Changing the password and deleting the account both
+   ask for the password, and neither counted a wrong try, so someone holding a signed-in browser
+   could try guesses at the speed of the hash with no lock (GOTA-83 added the second route). Both now
+   use the lock of the sign-in form (`src/login-lock.js`), under the user's name. Test:
+   `account.test.js`. The cost: someone holding a session can also lock the owner out for 15
+   minutes, which they could already do at the sign-in form.
+2. **A missing header.** `Cross-Origin-Opener-Policy: same-origin` added. Test: `health.test.js`,
+   which now checks every header on a health answer, a refused Host, a file and an API answer.
+
+**Found and accepted:**
+
+- **Names, birth dates, health service beneficiary numbers and results are plain columns**
+  (`person.name`, `person.birth_date`, `person.beneficiary_number`, and the `result` table). A copied
+  database exposes them without the key. They are plain because the app lists and sorts people and
+  compares results across reports in SQL. The medication data and PDFs, which say most about a
+  person, are sealed. Sealing the three person fields would be cheap to do (they are only read
+  whole), and is the first thing to do if the data ever goes where more people can reach the
+  database; results are not worth sealing, they would need to be decrypted to every comparison.
+  This is within the sealed-column limit the owner accepted in GOTA-68, but sealing the person fields was not put to the owner as its own question: it is still theirs to decide. [privacy.md](privacy.md) lists them as plain.
+- **Sessions last 7 days without being renewed** and there is no screen listing them. A lost laptop
+  is handled by changing the password, which ends every session.
+- **The database connection is as the URL says.** On a platform's private network it is fine. If
+  the database is reached over the public internet, put `?sslmode=require` in `DATABASE_URL`
+  (the `pg` driver reads it); a connection without it is in clear text.
+- **An attacker who can make many addresses** (a botnet) is held back by the per-name lock of 5, not
+  by the per-address one. A name that is guessed against stays locked as long as it is attacked.
+- **Two-factor secrets are sealed under the same key as the PDFs.** One key, one place to protect.
+
+**Not covered:** the proxy and platform in front (certificates, their dashboards, who can log in
+there: use two-factor on the platform account and on GitHub, which holds the deploy key); denial of
+service beyond the limits in `src/limits.js`; and anything in a dependency that `npm audit` and
+Trivy do not know ([updates.md](updates.md)).
 
 ## Before it goes anywhere else
 
