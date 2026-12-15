@@ -1,0 +1,20 @@
+# What must never be copied into the image: secrets and health data.
+.env*
+data/
+user-data/
+reports/
+samples/
+*.pdf
+*.dump
+
+# Not needed to run the server.
+.git
+.claude
+node_modules
+**/node_modules
+**/test
+docs
+*.md
+Dockerfile
+.dockerignore
+docker-compose*.yml

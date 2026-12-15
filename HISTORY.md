@@ -110,3 +110,8 @@ outside the household gets an account (GOTA-68).
 The first piece of code for it is a `/health` endpoint that answers only 200 or 503 with an empty
 body and is handled before the Host check, so the platform can probe by container address without
 widening the allow-list (GOTA-70).
+
+The server also has a container image recipe, a `Dockerfile` and `.dockerignore` that run it as a
+non-root user with production dependencies only and keep every secret and all personal data out of
+the image. It has not been built yet, because Docker is not installed on the development machine
+(GOTA-69).
