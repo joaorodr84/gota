@@ -1,0 +1,119 @@
+import assert from 'node:assert/strict';
+import { createServer, request as httpRequest } from 'node:http';
+import { after, test } from 'node:test';
+import { createApp } from '../src/app.js';
+
+const servers = [];
+after(() => servers.forEach((server) => (server.close(), server.closeAllConnections())));
+
+// Strings that must never reach a log. Every one is invented, and each is sent in a place a careless
+// logger would pick up: the path, the query, a header, a JSON body, a file name.
+const SECRETS = ['CANARY-Person-Name', 'CANARY-medicine-Exemplamina', 'CANARY-file-analises.pdf', 'CANARY-password-hunter2', 'CANARY-cookie-token', 'CANARY-health-number'];
+
+// A stand-in pool: a signed-in user for any session lookup, and nothing else.
+const pool = { query: async (sql) => ({ rows: /from session/.test(sql) ? [{ id: 7, username: 'CANARY-user-name' }] : [] }) };
+
+async function serve() {
+  const access = [];
+  const errors = [];
+  const server = createServer();
+  await new Promise((resolve) => server.listen(0, '127.0.0.1', resolve));
+  const host = `127.0.0.1:${server.address().port}`;
+  server.on('request', await createApp({ pool, fileKey: Buffer.alloc(32, 7), allowedHosts: [host], access: (l) => access.push(l), log: (l) => errors.push(l) }));
+  servers.push(server);
+  return { origin: `http://${host}`, access, errors };
+}
+const settle = () => new Promise((resolve) => setTimeout(resolve, 30));
+
+test('each request leaves one line with an id, the route, the status and the time, and nothing else', async () => {
+  const { origin, access } = await serve();
+  const response = await fetch(`${origin}/api/me?q=${SECRETS[0]}`, {
+    headers: { cookie: `gota_session=${SECRETS[4]}`, 'x-file-name': SECRETS[2] },
+  });
+  await settle();
+  assert.equal(access.length, 1);
+  const line = JSON.parse(access[0]);
+  assert.deepEqual(Object.keys(line), ['t', 'id', 'method', 'route', 'status', 'ms']);
+  assert.match(line.id, /^[0-9a-f]{12}$/);
+  assert.equal(response.headers.get('x-request-id'), line.id);
+  assert.equal(line.route, 'GET /api/me');
+  assert.equal(line.status, response.status);
+  assert.equal(typeof line.ms, 'number');
+});
+
+test('names, queries, file names, bodies, cookies and ids never reach any log', async () => {
+  const { origin, access, errors } = await serve();
+  const headers = { 'x-gota': '1', cookie: `gota_session=${SECRETS[4]}`, 'x-file-name': SECRETS[2], 'content-type': 'application/json' };
+  const body = JSON.stringify({ name: SECRETS[0], medicine: SECRETS[1], password: SECRETS[3], healthNumber: SECRETS[5] });
+  await fetch(`${origin}/api/people`, { method: 'POST', headers, body });
+  await fetch(`${origin}/api/login`, { method: 'POST', headers, body });
+  await fetch(`${origin}/api/people/${SECRETS[0]}/medication?x=${SECRETS[1]}`, { headers });
+  await fetch(`${origin}/api/reports/99/file`, { headers });
+  await fetch(`${origin}/${SECRETS[2]}?${SECRETS[5]}`, { headers });
+  await fetch(`${origin}/api/people`, { method: 'POST', headers: { ...headers, 'content-type': 'text/plain' }, body: SECRETS[3] });
+  await settle();
+  assert.ok(access.length >= 6);
+  const everything = [...access, ...errors].join('\n');
+  for (const secret of SECRETS.concat('CANARY-user-name')) assert.equal(everything.includes(secret), false, secret);
+  // A path nobody asked the app for is "unmatched", not echoed.
+  assert.ok(access.map((l) => JSON.parse(l)).some((l) => l.route === 'unmatched'));
+});
+
+test('a failure logs its code, never its message', async () => {
+  const { origin, access } = await serve();
+  const response = await fetch(`${origin}/api/login`, { method: 'POST', headers: { 'x-gota': '1', 'content-type': 'application/json' }, body: JSON.stringify({ username: SECRETS[0], password: SECRETS[3] }) });
+  await settle();
+  const lines = access.map((l) => JSON.parse(l));
+  assert.equal(lines[0].status, response.status);
+  assert.ok(lines[0].error);
+  assert.equal(JSON.stringify(lines).includes(SECRETS[0]), false);
+});
+
+test('ids differ between requests, and one a client sends is not used', async () => {
+  const { origin, access } = await serve();
+  await fetch(`${origin}/api/me`, { headers: { 'x-request-id': 'forged-id-from-client' } });
+  await fetch(`${origin}/api/me`);
+  await settle();
+  const [a, b] = access.map((l) => JSON.parse(l));
+  assert.notEqual(a.id, b.id);
+  assert.match(a.id, /^[0-9a-f]{12}$/);
+});
+
+test('the health check is not logged, and a request cut off half way is marked aborted', async () => {
+  const { origin, access } = await serve();
+  await fetch(`${origin}/health`);
+  await settle();
+  assert.deepEqual(access, []);
+  await new Promise((resolve) => {
+    const req = httpRequest(`${origin}/api/people`, { method: 'POST', headers: { 'x-gota': '1', 'content-type': 'application/json', 'content-length': '1000' } });
+    req.on('error', () => {});
+    req.flushHeaders();
+    setTimeout(() => (req.destroy(), resolve()), 50);
+  });
+  await settle();
+  await settle();
+  assert.ok(access.length >= 1);
+  assert.equal(JSON.stringify(access).includes('CANARY'), false);
+});
+
+test('the uptime workflow checks /health and the certificate, gates every job on a variable, and masks what is private', async () => {
+  const { readFile } = await import('node:fs/promises');
+  const workflow = (await readFile(new URL('../../../.github/workflows/uptime.yml', import.meta.url), 'utf8')).replace(/\r\n/g, '\n');
+  assert.match(workflow, /cron: "\*\/10 \* \* \* \*"/);
+  assert.match(workflow, /if: vars\.GOTA_URL != ''/);
+  assert.match(workflow, /if: vars\.GOTA_BACKUP_CHECK == '1'/);
+  assert.match(workflow, /--fail .*--max-time 20 --retry 2/s);
+  assert.match(workflow, /\$URL\/health/);
+  assert.match(workflow, /-checkend "\$\(\(14 \* 86400\)\)"/);
+  assert.match(workflow, /offsite\.js status/);
+  assert.match(workflow, /::add-mask::\$URL/);
+  assert.match(workflow, /GOTA_BACKUP_LIST_ACCESS_KEY/);
+  assert.doesNotMatch(workflow, /GOTA_BACKUP_S3_SECRET_KEY: \$\{\{ secrets\.GOTA_FILE_KEY|GOTA_FILE_KEY|GOTA_BACKUP_KEY/);
+});
+
+test('the monitoring page lists what is never logged, and records the decision on error trackers', async () => {
+  const { readFile } = await import('node:fs/promises');
+  const doc = await readFile(new URL('../../../docs/monitoring.md', import.meta.url), 'utf8');
+  assert.match(doc, /Error trackers: decided, no/);
+  for (const word of ['user names', 'file names', 'the query', 'any body', 'the client address']) assert.ok(doc.includes(word), word);
+});

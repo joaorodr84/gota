@@ -1,0 +1,63 @@
+# Watches the hosted app from outside it, every 10 minutes, and says so when it is not well. A
+# failed run is the alert: GitHub emails the account that owns the schedule and pushes to the
+# GitHub mobile app (docs/monitoring.md says how to switch both on). Nothing here sends a byte of
+# health data anywhere: /health has no body, and the backup check reads only file names and sizes.
+#
+# Does nothing until the repository variable GOTA_URL is set (https://the-domain, no trailing slash).
+# This repository is public and so are its run logs, so the address and the storage names are
+# masked before anything is printed.
+name: Uptime
+
+on:
+  schedule:
+    - cron: "*/10 * * * *"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  site:
+    name: The site answers
+    runs-on: ubuntu-24.04
+    if: vars.GOTA_URL != ''
+    steps:
+      - name: /health answers 200 over a valid certificate that is not about to run out
+        env:
+          URL: ${{ vars.GOTA_URL }}
+        run: |
+          echo "::add-mask::$URL"
+          host=${URL#https://}
+          echo "::add-mask::$host"
+          # A second try after a pause, so one dropped packet does not wake anyone.
+          curl --fail --silent --show-error --max-time 20 --retry 2 --retry-delay 15 --retry-all-errors \
+            --output /dev/null "$URL/health"
+          # Caddy renews by itself; this is the alarm for the day it cannot.
+          echo | openssl s_client -connect "$host:443" -servername "$host" 2>/dev/null \
+            | openssl x509 -noout -checkend "$((14 * 86400))"
+
+  backup:
+    name: A recent backup exists
+    runs-on: ubuntu-24.04
+    # Turn on with the variable GOTA_BACKUP_CHECK=1 once backups are being sent (GOTA-76).
+    if: vars.GOTA_BACKUP_CHECK == '1'
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci --omit=dev
+      - name: The newest backup is under 36 hours old
+        env:
+          GOTA_BACKUP_S3_ENDPOINT: ${{ vars.GOTA_BACKUP_S3_ENDPOINT }}
+          GOTA_BACKUP_S3_BUCKET: ${{ vars.GOTA_BACKUP_S3_BUCKET }}
+          GOTA_BACKUP_S3_REGION: ${{ vars.GOTA_BACKUP_S3_REGION }}
+          GOTA_BACKUP_S3_PREFIX: ${{ vars.GOTA_BACKUP_S3_PREFIX }}
+          # A key that may only list this bucket: it cannot read, change or delete a backup.
+          GOTA_BACKUP_S3_ACCESS_KEY: ${{ secrets.GOTA_BACKUP_LIST_ACCESS_KEY }}
+          GOTA_BACKUP_S3_SECRET_KEY: ${{ secrets.GOTA_BACKUP_LIST_SECRET_KEY }}
+        run: |
+          echo "::add-mask::$GOTA_BACKUP_S3_ENDPOINT"
+          echo "::add-mask::$GOTA_BACKUP_S3_BUCKET"
+          node apps/server/bin/offsite.js status

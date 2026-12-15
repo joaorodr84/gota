@@ -1,3 +1,4 @@
+import { randomBytes } from 'node:crypto';
 import { clientAddressReader } from './client-address.js';
 import { HttpError, send } from './http.js';
 import { authRoutes, currentUser } from './routes/auth.js';
@@ -18,11 +19,12 @@ const SECURITY_HEADERS = {
 // Longer than a healthy query takes, shorter than a platform waits before it gives up on a check.
 const HEALTH_TIMEOUT_MS = 2000;
 
-export async function createApp({ pool, fileKey, allowedHosts, secureCookies = false, requireTotp = false, environment = 'production', trustedProxies = [], log = console.error }) {
+export async function createApp({ pool, fileKey, allowedHosts, secureCookies = false, requireTotp = false, environment = 'production', trustedProxies = [], log = console.error, access = console.log }) {
   const options = { pool, fileKey, secureCookies, requireTotp, environment, clientAddress: clientAddressReader(trustedProxies) };
   const routes = [...authRoutes(options), ...peopleRoutes(options), ...reportRoutes(options), ...medicationRoutes(options)].map(
     ([method, pattern, handler, flags = {}]) => ({
       method,
+      name: pattern,
       handler,
       flags,
       pattern: new RegExp(`^${pattern.replace(/:(\w+)/g, '(?<$1>\\d{1,15})')}$`),
@@ -62,6 +64,7 @@ export async function createApp({ pool, fileKey, allowedHosts, secureCookies = f
     if (!url.pathname.startsWith('/api/')) {
       const file = request.method === 'GET' && files.get(url.pathname);
       if (!file) throw new HttpError(404, 'not_found');
+      request.route = url.pathname;
       return send(response, 200, file.body, { 'content-type': file.type, 'cache-control': 'no-cache' });
     }
 
@@ -71,6 +74,8 @@ export async function createApp({ pool, fileKey, allowedHosts, secureCookies = f
     for (const route of routes) {
       const match = route.method === request.method && route.pattern.exec(url.pathname);
       if (!match) continue;
+      // The pattern, with :id in it, never the path: what a request was about stays out of the log.
+      request.route = `${route.method} ${route.name}`;
       const user = route.flags.public ? null : await currentUser(pool, request);
       if (!route.flags.public && !user) throw new HttpError(401, 'sign_in');
       return route.handler({ request, response, url, user, params: match.groups ?? {} });
@@ -80,14 +85,35 @@ export async function createApp({ pool, fileKey, allowedHosts, secureCookies = f
 
   return (request, response) => {
     for (const [name, value] of Object.entries(SECURITY_HEADERS)) response.setHeader(name, value);
+    // Said back to the browser too, so a person can quote it and the line can be found.
+    const id = randomBytes(6).toString('hex');
+    response.setHeader('x-request-id', id);
+    const started = process.hrtime.bigint();
+    // The only thing logged about a request. What is left out is the point (docs/monitoring.md): the
+    // path and its ids, the query, every header, every body, user names, file names, the address.
+    response.on('close', () => {
+      if (request.url === '/health') return;
+      const line = {
+        t: new Date().toISOString(),
+        id,
+        method: request.method,
+        route: request.route ?? 'unmatched',
+        status: response.statusCode,
+        ms: Number((process.hrtime.bigint() - started) / 1_000_000n),
+      };
+      if (response.logError) line.error = response.logError;
+      if (!response.writableFinished) line.aborted = true;
+      access(JSON.stringify(line));
+    });
     handle(request, response).catch((error) => {
+      response.logError = error.code ?? error.name;
       if (error instanceof HttpError) {
         // An upload refused half way is still arriving: close instead of reading it.
         const headers = request.complete ? {} : { connection: 'close' };
         return send(response, error.status, { error: error.code, ...error.extra }, { ...headers, ...error.headers });
       }
       // The message only: request bodies and query values can hold health data.
-      log(`${request.method} failed: ${error.code ?? error.name}`);
+      log(JSON.stringify({ t: new Date().toISOString(), id, method: request.method, route: request.route ?? 'unmatched', failed: error.code ?? error.name }));
       if (!response.headersSent) send(response, 500, { error: 'server_error' });
     });
   };
