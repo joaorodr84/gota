@@ -96,3 +96,13 @@ OCR was measured before it was designed around: on two real scans, checked priva
 part of the values and misread some limits. So it fills a form that a person confirms row by row
 beside the page, instead of saving anything. It runs locally, through pipes (GOTA-24). Alert emails
 carry counts and dates and no names (GOTA-49).
+
+## Era 12 — Hosting (15 December 2026)
+
+Gota is to leave the owner's computer, so the first step was a decision, not code. It is for the
+household only, on an EU platform such as Railway in an EU region, with an EU VPS as the fallback if
+the region, data processing agreement or support access checks fail before the first deploy. The
+provider is not meant to see the data, but the limit of sealed columns is accepted. The second copy
+of `GOTA_FILE_KEY` is held offline by the owner. The legal basis is the GDPR household exemption
+(article 2(2)(c)), recorded as the owner's reasoning and not as legal advice; it ends if anyone
+outside the household gets an account (GOTA-68).

@@ -25,7 +25,6 @@ git log --oneline | grep -oE 'GOTA-[0-9]+' | sort -t- -k2 -n | tail -1
 | GOTA-62 | P3 | Keep the scanned PDF with a report read by OCR | open | — |
 | GOTA-63 | P3 | Read more of a scanned page | open | — |
 | GOTA-64 | P3 | Show what changed when a new prescription arrives | open | — |
-| GOTA-68 | P1 | Decide where Gota is hosted, who may use it, and under what legal basis | open | — |
 | GOTA-69 | P1 | A container image for the server | open | — |
 | GOTA-70 | P1 | A health check endpoint that reveals no data | open | — |
 | GOTA-71 | P1 | A production compose file: database, server and proxy | open | — |
@@ -50,6 +49,7 @@ git log --oneline | grep -oE 'GOTA-[0-9]+' | sort -t- -k2 -n | tail -1
 
 | ID | Pri | Task | Status | Date | Commit |
 | --- | --- | --- | --- | --- | --- |
+| GOTA-68 | P1 | Decide where Gota is hosted, who may use it, and under what legal basis | done | 2026-12-15 | — |
 | GOTA-65 | P3 | Let the whole app use a wider screen | done | 2026-12-15 | — |
 | GOTA-67 | P2 | Delete all of a person's medication | done | 2026-12-15 | — |
 | GOTA-66 | P2 | Move a person's medication to another person | done | 2026-12-15 | — |

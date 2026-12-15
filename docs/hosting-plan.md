@@ -26,8 +26,8 @@ send health data to a third party.
 
 ## Order
 
-1. **Decide** (GOTA-68). Host, country, who may have an account, legal basis. Nothing else starts
-   before this, because the host picks the backup and proxy choices.
+1. **Decide** (GOTA-68, done). Host, country, who may have an account, legal basis: see
+   "Decisions" below. The host picks the backup and proxy choices.
 2. **Package** (GOTA-69, 70, 71). Image, health check, production compose file. This can be run
    on the owner's computer first, with no public address.
 3. **Protect** (GOTA-72, 73, 74, 75). HTTPS and headers, a sign-in lock that survives a restart,
@@ -44,15 +44,33 @@ send health data to a third party.
    outside user.
 9. Then GOTA-56, the installable web app, which needs the HTTPS address.
 
-## Open questions for the owner (GOTA-68)
+## Decisions (GOTA-68, 15 December 2026)
 
-| Question | Why it matters |
-| --- | --- |
-| Whose data will it hold: the household only, or other people? | Other people means the owner becomes a controller of their health data, with duties to them. Get advice first. |
-| Which host and country? | Staying in the EU keeps the GDPR simple. A small VPS gives control; a platform such as Railway is easier but holds the data and the key's environment. |
-| Is the provider allowed to see the data? | Sealed columns protect a copied database, not a host that can read the running server's memory. |
-| Who holds the second copy of `GOTA_FILE_KEY`? | Losing it loses every PDF and all medication records. |
-| Is it acceptable that the data leaves the home? | It cannot be undone once copies exist. A private network (VPN) is the middle option if the answer is not yet. |
+| Question | Decision | What follows from it |
+| --- | --- | --- |
+| Whose data will it hold? | The household only: people the owner knows, added by hand with `npm run user -- add`. No sign-up for anyone else. | GOTA-74 keeps registration closed and tests it. Opening the app to anyone else is a new decision: the owner would become a controller of their health data, so get advice first. |
+| Which host and country? | An EU platform (Railway or similar), in an EU region. Data stays in the EU. | The platform terminates HTTPS and runs the containers, so GOTA-71 (compose file) and GOTA-72 (Caddy) are reworded when reached: keep the compose file for a local production-like run, and keep the headers, cookie and Host checks in the server whatever sits in front. Before the first deploy, confirm in the provider's own terms that the region is EU, that they offer a data processing agreement, and where their support staff can reach the data from. If that fails, fall back to an EU VPS. |
+| Is the provider allowed to see the data? | No, but the owner accepts the limit: sealed columns protect a copied database, not a host that can read the running server's memory. | Nothing readable is kept outside the sealed columns beyond what the app needs. `GOTA_FILE_KEY` is set as a secret in the platform, never in the image (GOTA-75). |
+| Who holds the second copy of `GOTA_FILE_KEY`? | The owner, offline: a password manager plus a printed copy kept at home. Nobody else. | GOTA-75 and GOTA-85 write this down. The key is backed up apart from the database dump (GOTA-76). Losing both copies loses every PDF and all medication records. |
+| Is it acceptable that the data leaves the home? | Yes, for the household. | It cannot be undone once copies exist. |
+
+### Legal basis
+
+Stated here as the owner's reasoning, not as legal advice. Gota holds health data of the owner and
+the owner's family, kept by the owner for the household's own use. That is the case the GDPR sets
+aside as "purely personal or household activity" (article 2(2)(c)), and it is the basis while the
+users are the household only. Two things can end it, and either one means stopping to get advice
+and doing GOTA-84 in full before going on: an account for someone outside the household, or the
+household's data being used for anything but the household's own care. Even where the exemption
+holds, the platform is a provider that processes the data, so its terms and its data processing
+agreement are checked as above, and health data is still treated as special category (article 9)
+in every design choice.
+
+### Still open
+
+- Which exact platform and region, and whether it passes the three checks above. Decided when the
+  account is made, and written here.
+- The mail provider for GOTA-82 and the second provider for backups in GOTA-76, both in the EU.
 
 ## What stays true
 

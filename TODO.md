@@ -25,7 +25,6 @@ Every item has a `[P1]`–`[P4]` tag, assigned when it is added. **P1** do next 
 
 Gota will be hosted. Order, risks and open questions: [docs/hosting-plan.md](docs/hosting-plan.md). Nothing is deployed until the P1 items are done and GOTA-87 has passed.
 
-- **GOTA-68 · [P1]** Owner decision, written in [docs/hosting-plan.md](docs/hosting-plan.md): which host and country (health data: stay in the EU), who may have an account (only people the owner knows, or anyone), and the legal basis. Blocks everything below.
 - **GOTA-69 · [P1]** `Dockerfile` and `.dockerignore`: Node 22 slim, production dependencies only, runs as a non-root user, no `.env`, `data/` or `user-data/` in the image. The container's health check uses GOTA-70.
 - **GOTA-70 · [P1]** `GET /health`: answers 200 only when the database answers, returns no data and no version detail. Used by Docker and the uptime check.
 - **GOTA-71 · [P1]** `docker-compose.prod.yml`: database (not published on any port), server (`HOST=0.0.0.0` inside the container network only) and proxy; `restart: unless-stopped`, health checks, log rotation, volumes for the database and the proxy's certificates. `GOTA_FILE_KEY` comes from the host, never from the image.
