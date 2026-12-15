@@ -368,7 +368,19 @@ export function medicationRoutes({ pool, fileKey }) {
     send(response, 200, moved);
   }
 
+  // One transaction with the person locked, so a failure leaves everything in place.
+  async function removeAll({ response, user, params }) {
+    const person = await ownPerson(pool, user, params.id);
+    await change(user, person, async (db) => {
+      for (const kind of ['visit', 'prescription', 'medicine']) {
+        await db.query(`delete from ${kind} where person_id = $1`, [person.id]);
+      }
+    });
+    send(response, 204);
+  }
+
   return [
+    ['DELETE', '/api/people/:id/medication', removeAll],
     ['POST', '/api/people/:id/medication/move', moveAll],
     ['POST', '/api/workbook/parse', previewWorkbook],
     ['POST', '/api/people/:id/workbook', saveWorkbook],

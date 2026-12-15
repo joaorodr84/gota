@@ -451,3 +451,18 @@ test('all of a person\'s medication moves to another person together, or not at 
   assert.deepEqual((await call(ana, 'GET', `/api/prescriptions/${saved.json.id}/file`)).bytes, pdf);
   assert.equal(made.status, 201);
 });
+
+test('all of a person\'s medication is deleted together, only by its owner', { skip }, async () => {
+  const person = await newPerson(ana, 'Pessoa Limpa');
+  const spare = await newPerson(ana, 'Pessoa Intacta');
+  for (const p of [person, spare]) {
+    await call(ana, 'POST', `/api/people/${p.id}/medicines`, { body: exemplamina });
+    await call(ana, 'POST', `/api/people/${p.id}/guides`, { body: guidePdf({ number: '0000000000000000010' }) });
+  }
+  const other = await signIn('rui', 'another-long-password');
+  assert.equal((await call(other, 'DELETE', `/api/people/${person.id}/medication`)).status, 404);
+  assert.equal((await call(ana, 'DELETE', `/api/people/${person.id}/medication`)).status, 204);
+  const gone = await medication(ana, person);
+  assert.equal(gone.medicines.length + gone.prescriptions.length + gone.visits.length, 0);
+  assert.equal((await medication(ana, spare)).prescriptions.length, 1);
+});

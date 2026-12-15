@@ -3,7 +3,7 @@
 Every task carries an ID of the form `GOTA-<n>`. IDs are assigned once, never reused, and never
 renumbered.
 
-**Next ID to assign: `GOTA-67`**
+**Next ID to assign: `GOTA-68`**
 
 If this file and history ever disagree, history wins:
 
@@ -31,6 +31,7 @@ git log --oneline | grep -oE 'GOTA-[0-9]+' | sort -t- -k2 -n | tail -1
 | ID | Pri | Task | Status | Date | Commit |
 | --- | --- | --- | --- | --- | --- |
 | GOTA-65 | P3 | Let the whole app use a wider screen | done | 2026-12-15 | — |
+| GOTA-67 | P2 | Delete all of a person's medication | done | 2026-12-15 | — |
 | GOTA-66 | P2 | Move a person's medication to another person | done | 2026-12-15 | — |
 | GOTA-49 | P4 | Email or phone alerts | done | 2026-12-15 | — |
 | GOTA-24 | P3 | Read scanned reports (images with no text), with every value confirmed by hand | done | 2026-12-15 | — |

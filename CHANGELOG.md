@@ -35,6 +35,9 @@ Open work is listed in [TODO.md](TODO.md).
 - A person's medication (prescriptions, medicines, visits and guides) can be moved to another person
   from the Import tab, after confirming what will move. It refuses if the other person already has a
   prescription with the same number.
+- The Import tab on the Medication page has a "Delete all medication" panel, shown only when the
+  person has something saved. After a confirmation that shows how many visits, prescriptions and
+  medicines will go, it deletes them all at once. The health service number is kept.
 
 ## 2026-12-15
 

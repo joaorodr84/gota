@@ -65,3 +65,30 @@ export function importTab({ person, people, data }) {
     preview,
   ];
 }
+
+/** Wipes the person's medication, behind a confirmation that says how much is going. */
+function deleteSection({ person, data }) {
+  const count = { medicines: data.medicines.length, prescriptions: data.prescriptions.length, visits: data.visits.length };
+  if (count.medicines + count.prescriptions + count.visits === 0) return null;
+  const message = h('p', { class: 'error', role: 'alert' });
+  const done = h('p', { class: 'ok', role: 'status' });
+  const button = h('button', {
+    class: 'danger',
+    onclick: async () => {
+      if (!confirm(t('confirmDeleteAllMedication', { ...count, name: person.name }))) return;
+      message.textContent = '';
+      button.disabled = true;
+      try {
+        await api('DELETE', `/people/${person.id}/medication`);
+        done.textContent = t('medicationDeleted', { name: person.name });
+      } catch (error) {
+        button.disabled = false;
+        message.textContent = t(error.message);
+      }
+    },
+  }, t('deleteAllMedication'));
+  return h('section', { class: 'panel' },
+    h('h2', {}, t('deleteAllMedication')),
+    h('p', { class: 'muted' }, t('deleteAllHelp', { ...count, name: person.name })),
+    h('p', {}, button), message, done);
+}
