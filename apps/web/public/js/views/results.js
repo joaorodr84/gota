@@ -3,7 +3,7 @@ import { chart } from '../chart.js';
 import { h } from '../dom.js';
 import { formatDate, formatNumber, language, t } from '../i18n.js';
 import { gauge, sparkline } from '../marks.js';
-import { buildTests, compareReports, groupTests, LABS } from '../model.js';
+import { buildTests, compareReports, countCrossings, groupTests, LABS } from '../model.js';
 import { CATALOG } from '../../shared/catalog.js';
 import { flagFor } from '../../shared/engine.js';
 
@@ -63,6 +63,9 @@ export async function resultsView({ person, goAdd, reportId, otherId }) {
 
   let choice = history.person.referenceChoice;
   let onlyOut = false;
+  let onlyCrossed = false;
+  // Kept here because every redraw builds the section again.
+  let singlesOpen = false;
   // An address kept from another person, or from a deleted report, shows the latest instead.
   const known = (id) => history.reports.some((r) => r.id === id);
   let only = known(reportId) ? reportId : null;
@@ -92,6 +95,24 @@ export async function resultsView({ person, goAdd, reportId, otherId }) {
     );
   };
 
+  // Only crossing a limit is coloured: up is not good or bad by itself (compare HDL with LDL).
+  const changeCell = (change) => {
+    const { delta, percent, crossed, limitsDiffer, reason } = change;
+    const amount = () => {
+      if (reason) return h('div', { class: 'muted' }, t(`change_${reason}`));
+      if (delta === 0) return h('div', { class: 'muted' }, t('change_same'));
+      return h('div', {},
+        `${delta > 0 ? '▲' : '▼'} ${formatNumber(Math.abs(delta))}`,
+        percent !== null && percent !== 0 && h('span', { class: 'muted' }, ` (${percent > 0 ? '+' : '−'}${Math.abs(percent)}%)`),
+      );
+    };
+    return h('td', { class: 'change' },
+      amount(),
+      crossed && h('div', { class: `crossed ${crossed === 'back' ? 'is-back' : 'is-out'}` }, t(`crossed_${crossed}`)),
+      limitsDiffer && h('div', { class: 'limits muted' }, t('limitsDiffer')),
+    );
+  };
+
   function row(test) {
     const name = CATALOG[test.id][language];
     const expanded = open.has(test.id);
@@ -107,7 +128,7 @@ export async function resultsView({ person, goAdd, reportId, otherId }) {
     }, name);
     const m = test.current;
     const cells = test.sides
-      ? [h('td', {}, toggle), test.sides.map(side)]
+      ? [h('td', {}, toggle), test.sides.map(side), test.change && changeCell(test.change)]
       : [
           h('td', {}, toggle),
           h('td', { class: 'value' }, `${shown(m)} ${unit(m)}`, flag(m)),
@@ -115,7 +136,7 @@ export async function resultsView({ person, goAdd, reportId, otherId }) {
           h('td', { class: 'spark-cell' }, sparkline(test.series)),
           only === null && h('td', { class: 'date-cell muted' }, formatDate(m.date)),
         ];
-    const columns = test.sides ? 3 : only === null ? 5 : 4;
+    const columns = test.sides ? (test.change ? 4 : 3) : only === null ? 5 : 4;
     return [
       // In a comparison each side is marked on its own, not the whole row.
       h('tr', { class: test.out && !test.sides ? 'is-out' : null }, cells),
@@ -126,31 +147,47 @@ export async function resultsView({ person, goAdd, reportId, otherId }) {
   // Older report on the left, whichever picker chose it.
   const pair = () => history.reports.filter((r) => r.id === only || r.id === other);
 
-  const heading = () =>
+  const heading = (withChange) =>
     other !== null
-      ? h('tr', {}, h('th', {}, t('testName')), pair().map((r) => h('th', {}, label(r))))
+      ? h('tr', {}, h('th', {}, t('testName')), pair().map((r) => h('th', {}, label(r))), withChange && h('th', {}, t('change')))
       : h('tr', {},
           h('th', {}, t('testName')), h('th', {}, t(only === null ? 'latest' : 'value')), h('th', {}, t('position')),
           h('th', { class: 'spark-cell' }, t('trend')), only === null && h('th', { class: 'date-cell' }, t('date')),
         );
 
-  function draw() {
-    const built = other === null
-      ? buildTests(history, choice, flagFor, only)
-      : compareReports(buildTests(history, choice, flagFor), pair().map((r) => r.id));
-    const tests = built.filter((test) => !onlyOut || test.out);
-    body.replaceChildren(
-      ...groupTests(tests).flatMap(([group, list]) => [
-        h('h2', {}, t(group)),
-        h('div', { class: 'sheet' },
-          h('table', { class: other === null ? 'overview' : 'comparison' },
-            h('thead', {}, heading()),
-            h('tbody', {}, list.map(row)),
-          ),
-        ),
-      ]),
+  const sheet = (list, withChange = true) =>
+    h('div', { class: 'sheet' },
+      h('table', { class: other === null ? 'overview' : 'comparison' },
+        h('thead', {}, heading(withChange)),
+        h('tbody', {}, list.map(row)),
+      ),
     );
-    if (tests.length === 0) body.append(h('p', {}, t('allInRange')));
+
+  // Tests with nothing to compare against, folded away so they do not pad the comparison.
+  const singles = (list) => {
+    const section = h('details', { class: 'singles', ontoggle: () => (singlesOpen = section.open) },
+      h('summary', {}, t('onlyInOne', { count: list.length })),
+      sheet(groupTests(list).flatMap(([, tests]) => tests), false),
+    );
+    section.open = singlesOpen;
+    return section;
+  };
+
+  function draw() {
+    const comparing = other !== null;
+    const built = comparing
+      ? compareReports(buildTests(history, choice, flagFor), pair().map((r) => r.id))
+      : buildTests(history, choice, flagFor, only);
+    const tests = built.filter((test) => (!onlyOut || test.out) && (!comparing || !onlyCrossed || test.change?.crossed));
+    const main = comparing ? tests.filter((test) => test.change) : tests;
+    const single = comparing ? tests.filter((test) => !test.change) : [];
+    body.replaceChildren(
+      // Counted before the filters, so ticking one does not change the totals.
+      ...(comparing ? [h('p', { class: 'tally' }, t('tally', countCrossings(built)))] : []),
+      ...groupTests(main).flatMap(([group, list]) => [h('h2', {}, t(group)), sheet(list)]),
+      ...(single.length > 0 ? [singles(single)] : []),
+    );
+    if (tests.length === 0) body.append(h('p', {}, t(comparing && onlyCrossed ? 'nothingCrossed' : 'allInRange')));
   }
 
   const labs = [...new Set(history.references.map((r) => r.lab))];
@@ -182,7 +219,10 @@ export async function resultsView({ person, goAdd, reportId, otherId }) {
       choose();
     },
   }, h('option', { value: '' }, t('nothing')), reportOptions());
+  const crossedOnly = h('label', { class: 'inline' },
+    h('input', { type: 'checkbox', onchange: (e) => { onlyCrossed = e.target.checked; draw(); } }), t('onlyCrossed'));
   const showChoice = () => {
+    crossedOnly.hidden = other === null;
     picker.value = only ?? '';
     against.value = other ?? '';
     for (const option of against.options) option.disabled = option.value !== '' && Number(option.value) === only;
@@ -207,6 +247,7 @@ export async function resultsView({ person, goAdd, reportId, otherId }) {
       history.reports.length > 1 && h('label', {}, t('compareWith'), against),
       h('label', {}, t('limits'), select),
       h('label', { class: 'inline' }, h('input', { type: 'checkbox', onchange: (e) => { onlyOut = e.target.checked; draw(); } }), t('onlyOut')),
+      crossedOnly,
     ),
     body,
   ];

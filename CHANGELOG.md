@@ -20,10 +20,21 @@ Open work is listed in [TODO.md](TODO.md).
 - Each report in the report list has a "See results" link that opens it on the
   results page.
 - A "Compare with report" picker beside "Show" puts two reports side by side,
-  the older on the left, listing every test found in either, with a dash where
-  one lacks it. Each side shows its value, flag and the limits it was judged
+  the older on the left, listing every test found in either. Tests found in only
+  one report sit in a collapsed section, with a dash for the other report and no
+  Change column. Each side shows its value, flag and the limits it was judged
   against, following the page's reference choice, and only an out-of-range side
   is coloured.
+- When comparing two reports, a Change column gives the difference and
+  percentage, says when a test is "now above", "now below" or "back in range",
+  and shows "Limits differ" when the two sides are judged by different limits.
+  Only limit crossings are coloured there, since going up is not good or bad in
+  itself. Different units and "<" or ">" values get no difference, and word
+  results only read "Same" or "Different"; the column says which case applies.
+  Tests in "%" show no percentage.
+- A tally above the comparison counts the tests now out of range, back in range
+  and crossing no limit, among those in both reports and whatever the filters.
+- An "Only crossed a limit" filter appears while comparing two reports.
 - A Settings page offers three themes: Gota, the default, which still follows the
   device, and Dark and Light, which override it. The theme is saved in the
   account, while the sign-in screen always uses Gota.

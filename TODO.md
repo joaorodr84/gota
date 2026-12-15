@@ -10,4 +10,10 @@ Every item has a `[P1]`–`[P4]` tag, assigned when it is added. **P1** do next 
 
 ## Backlog
 
+- **GOTA-32 · [P3]** Make the comparison easier to reach, read on a phone and print:
+  - A layout for narrow screens, where a value and its unit now break over two lines.
+  - A "What changed since the previous report" link in the report list.
+  - The two compared dates highlighted in an opened test's chart and history.
+  - The time between the two reports.
+  - A print style, to take a comparison to an appointment.
 - **GOTA-24 · [P3]** Read scanned reports (images with no text): a Unilabs report and a LABETO one have no text layer. Needs OCR, and every value confirmed by hand before saving.

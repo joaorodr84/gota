@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { flagFor } from '../../parsers/src/engine.js';
 import { CATALOG } from '../../parsers/src/catalog.js';
-import { buildTests, compareReports, gaugePositions, GROUPS, groupTests } from '../public/js/model.js';
+import { buildTests, changeBetween, compareReports, countCrossings, gaugePositions, GROUPS, groupTests } from '../public/js/model.js';
 
 const result = (reportId, over) => ({ reportId, test: 'alt', specimen: 'blood', number: 40, text: null, comparator: null, unit: 'U/L', low: 10, high: 49, ...over });
 const history = {
@@ -46,10 +46,38 @@ test('two reports are compared test by test, with a gap where one lacks it', () 
   const more = { ...history, results: [...history.results, result(2, { test: 'ast' })] };
   const tests = buildTests(more, { default: 'range:7', tests: {} }, flagFor);
   const rows = compareReports(tests, [1, 2]).map((t) => [t.id, t.sides.map((m) => m && [m.value, m.flag]), t.out]);
+  assert.deepEqual(compareReports(tests, [1, 2]).map((t) => t.change?.delta ?? null), [5, null]);
   assert.deepEqual(rows, [
     ['alt', [[40, 'high'], [45, 'high']], true],
     ['ast', [null, [40, 'normal']], false],
   ]);
+});
+
+const side = (value, over) => ({ value, unit: 'U/L', comparator: null, flag: 'normal', limits: { low: 10, high: 49 }, ...over });
+
+test('a change between two exact numbers carries the difference and the crossing', () => {
+  assert.deepEqual(changeBetween(side(40), side(60, { flag: 'high' })), { delta: 20, percent: 50, crossed: 'high', limitsDiffer: false, reason: null });
+  assert.equal(changeBetween(side(60, { flag: 'high' }), side(40)).crossed, 'back');
+  assert.equal(changeBetween(side(5, { flag: 'low' }), side(60, { flag: 'high' })).crossed, 'high');
+  assert.equal(changeBetween(side(60, { flag: 'high' }), side(70, { flag: 'high' })).crossed, null);
+  assert.equal(changeBetween(side(14.1), side(14.2)).delta, 0.1);
+  assert.equal(changeBetween(side(50, { unit: '%' }), side(60, { unit: '%' })).percent, null);
+  assert.equal(changeBetween(side(0), side(2)).percent, null);
+  assert.equal(changeBetween(side(40), null), null);
+});
+
+test('no difference is worked out where two results cannot be subtracted', () => {
+  const units = changeBetween(side(5), side(90, { unit: 'other', limits: { low: 70, high: 100 } }));
+  assert.deepEqual([units.delta, units.reason, units.limitsDiffer], [null, 'units', false]);
+  assert.equal(changeBetween(side(4, { comparator: '<' }), side(6)).reason, 'bound');
+  assert.equal(changeBetween(side('Negativo'), side('Negativo')).reason, 'same');
+  assert.equal(changeBetween(side('Negativo'), side('Positivo')).reason, 'different');
+  assert.equal(changeBetween(side(40), side(40, { flag: 'high', limits: { low: 10, high: 30 } })).limitsDiffer, true);
+});
+
+test('crossings are counted over the tests both reports have', () => {
+  const rows = [{ crossed: 'high' }, { crossed: 'low' }, { crossed: 'back' }, { crossed: null }, null].map((change) => ({ change }));
+  assert.deepEqual(countCrossings(rows), { out: 2, back: 1, none: 1 });
 });
 
 test('results in another unit stay out of the series', () => {

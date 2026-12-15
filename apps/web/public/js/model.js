@@ -61,15 +61,57 @@ export function buildTests(history, choice, flagFor, reportId = null) {
 
 /**
  * The tests found in either of two reports, with one side per report in the order asked for,
- * null where a report lacks the test. Takes what buildTests made of the whole history.
+ * null where a report lacks the test. `change` is what happened between the two, oldest first, and
+ * null when only one has the test. Takes what buildTests made of the whole history.
  */
 export function compareReports(tests, reportIds) {
   return tests.flatMap((test) => {
     const sides = reportIds.map((id) => test.measurements.find((m) => m.reportId === id) ?? null);
     if (sides.every((m) => m === null)) return [];
     const out = sides.some((m) => m?.flag === 'high' || m?.flag === 'low');
-    return { ...test, sides, out };
+    return { ...test, sides, out, change: changeBetween(...sides) };
   });
+}
+
+/** How many of the tests in both reports left their range, came back to it, or crossed no limit. */
+export function countCrossings(rows) {
+  const count = { out: 0, back: 0, none: 0 };
+  for (const { change } of rows) {
+    if (change) count[!change.crossed ? 'none' : change.crossed === 'back' ? 'back' : 'out'] += 1;
+  }
+  return count;
+}
+
+const isOut = (flag) => flag === 'high' || flag === 'low';
+
+/**
+ * What happened to one test between two measurements, oldest first; null when either is missing.
+ *
+ * `delta` is given only for two exact numbers in one unit. Otherwise `reason` says why: "units",
+ * "bound" (a "<" or ">" value has no distance to another) or, for a word, "same" or "different".
+ * `crossed` compares the flags, each judged against its own side's limits, so `limitsDiffer`
+ * says when the limits moved too and not only the value.
+ */
+export function changeBetween(older, newer) {
+  if (!older || !newer) return null;
+  const numeric = typeof older.value === 'number' && typeof newer.value === 'number';
+  const change = { delta: null, percent: null, crossed: null, limitsDiffer: false, reason: null };
+
+  if (older.flag === 'normal' && isOut(newer.flag)) change.crossed = newer.flag;
+  else if (isOut(older.flag) && newer.flag === 'normal') change.crossed = 'back';
+  else if (isOut(older.flag) && isOut(newer.flag) && older.flag !== newer.flag) change.crossed = newer.flag;
+
+  // Limits in another unit differ by definition, so only the units are mentioned.
+  if (numeric && older.unit !== newer.unit) return { ...change, reason: 'units' };
+  change.limitsDiffer = older.limits.low !== newer.limits.low || older.limits.high !== newer.limits.high;
+  if (!numeric) return { ...change, reason: older.value === newer.value ? 'same' : 'different' };
+  if (older.comparator || newer.comparator) return { ...change, reason: 'bound' };
+
+  // Rounding hides binary noise such as 14.2 - 14.1.
+  change.delta = Math.round((newer.value - older.value) * 1e6) / 1e6;
+  // A percentage of a percentage reads as points, so "%" tests get the difference alone.
+  if (older.value !== 0 && newer.unit !== '%') change.percent = Math.round((change.delta / Math.abs(older.value)) * 100);
+  return change;
 }
 
 export function groupTests(tests) {

@@ -75,6 +75,13 @@ th, td { padding: .55rem .75rem; border-bottom: 1px solid var(--line); vertical-
 td.value { white-space: nowrap; font-weight: 600; }
 tr.is-out td.value, td.value.is-out { color: var(--out); }
 .limits { font-weight: 400; font-size: .85rem; }
+.crossed { font-weight: 600; font-size: .85rem; }
+.crossed.is-out { color: var(--out); }
+.crossed.is-back { color: var(--brand); }
+label.inline[hidden] { display: none; }
+p.tally { font-weight: 600; margin-top: 1.5rem; }
+.singles { margin-top: 2rem; }
+.singles summary { cursor: pointer; font-weight: 800; margin-bottom: .5rem; }
 .flag { display: inline-block; margin-left: .4rem; padding: 0 .4rem; border-radius: 4px; background: var(--out-soft); color: var(--out); font-size: .8rem; font-weight: 600; }
 .test-name { background: none; border: 0; padding: 0; color: inherit; font-weight: 400; text-align: left; text-decoration: underline; text-decoration-color: var(--line); text-underline-offset: 4px; }
 .test-name[aria-expanded='true'] { font-weight: 800; }
@@ -134,4 +141,5 @@ ul.warnings { color: var(--out); }
   tr.detail table { font-size: .85rem; }
   tr.detail th, tr.detail td { padding: .4rem .2rem; }
   td.value { white-space: normal; }
+  table.comparison { font-size: .875rem; }
 }

@@ -63,3 +63,12 @@ reading it. The Add page now takes such a file, and saves only after the user sa
 checked against the original. The server checks the file itself, on preview and again on save: a
 file off the format is refused whole, while a value that contradicts its printed text or its flag is
 a warning. A schema validator was rejected as a new dependency (GOTA-31).
+
+## Era 8 — What changed between two reports (15 December 2026)
+
+Back to the comparison from Era 5, which put two reports side by side but left the reader to work
+out what had changed. A change column now gives the difference and says when a limit was crossed,
+and tests found in only one report are folded away. Only crossings are coloured, because up is not
+good or bad in itself, as HDL and LDL show. A two-dot gauge and comparing three or more reports
+were rejected for now: the first is confusing when limits differ and tight on a phone, and the
+per-test chart already shows the trend. The column is still cramped on a phone, left to GOTA-32 (GOTA-30).
