@@ -186,12 +186,21 @@ test('a data file is previewed, saved once and has no PDF', { skip }, async () =
   assert.equal(preview.status, 200);
   assert.deepEqual(preview.json.reports[0].savedFor, []);
 
-  assert.deepEqual((await call(ana, 'POST', path, { body: { data, fileName: 'x.json' } })).json, { saved: 1, skipped: 0 });
-  assert.deepEqual((await call(ana, 'POST', path, { body: { data } })).json, { saved: 0, skipped: 1 });
+  assert.deepEqual((await call(ana, 'POST', path, { body: { data, fileName: 'x.json' } })).json, { saved: 1, earlier: 1, skipped: 0 });
+  assert.deepEqual((await call(ana, 'POST', path, { body: { data } })).json, { saved: 0, earlier: 0, skipped: 1 });
   const history = (await call(ana, 'GET', `/api/people/${person.id}/history`)).json;
   assert.equal(history.reports[0].imported, true);
-  assert.equal(history.results.length, 4);
-  const [report] = history.reports;
+  assert.equal(history.results.length, 5);
+  const [older, report] = history.reports;
+  assert.equal(older.earlier, true);
+  // The report of that date, once imported, takes the earlier value's place.
+  const full = structuredClone(data);
+  delete full.earlierResults;
+  Object.assign(full.reports[0], { collectedOn: older.collectedOn, reportNumber: '0000002' });
+  assert.equal((await call(ana, 'POST', path, { body: { data: full } })).json.saved, 1);
+  const after = (await call(ana, 'GET', `/api/people/${person.id}/history`)).json;
+  assert.deepEqual(after.reports.map((r) => r.earlier), [false, false]);
+  await call(ana, 'DELETE', `/api/reports/${after.reports[0].id}`);
   assert.equal((await call(ana, 'GET', `/api/reports/${report.id}/file`)).status, 404);
   assert.equal((await call(rui, 'POST', path, { body: { data } })).status, 404);
   assert.equal((await call(ana, 'DELETE', `/api/reports/${report.id}`)).status, 204);

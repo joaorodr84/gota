@@ -13,10 +13,11 @@ const changed = (change) => {
 };
 
 test('the documented example is accepted without warnings', () => {
-  const { problems, reports, earlierResults } = checkImport(example);
+  const { problems, reports, earlier } = checkImport(example);
   assert.deepEqual(problems, []);
   assert.deepEqual(reports[0].warnings, []);
-  assert.equal(earlierResults, 1);
+  assert.equal(earlier[0].lab, 'labeto');
+  assert.deepEqual(earlier[0].warnings, []);
 });
 
 test('a file that does not follow the format is refused, saying where', () => {
@@ -37,6 +38,16 @@ test('a file that does not follow the format is refused, saying where', () => {
 test('a value that contradicts its printed text or its flag is warned about', () => {
   assert.match(changed((d, r) => (r.value = 140)).reports[0].warnings.join(), /does not match the printed "104"/);
   assert.match(changed((d, r) => (r.flag = 'normal')).reports[0].warnings.join(), /marked "normal"/);
+});
+
+test('earlier values take the lab of the earliest report that printed them', () => {
+  const { earlier } = changed((d) => {
+    d.reports.push({ ...structuredClone(d.reports[0]), lab: 'chau', collectedOn: '2021-04-01' });
+    d.earlierResults[0].takenFrom = ['2021-04-01', '2020-03-10'];
+  });
+  assert.equal(earlier[0].lab, 'labeto');
+  assert.match(changed((d) => (d.earlierResults[0].takenFrom = ['2001-01-01'])).problems.join(), /no report in the file/);
+  assert.match(changed((d) => (d.earlierResults[0].results[0].flag = 'high')).problems.join(), /has no reference, flag/);
 });
 
 test('urine density is stored on one scale however the file writes it', () => {

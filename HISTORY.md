@@ -72,3 +72,10 @@ and tests found in only one report are folded away. Only crossings are coloured,
 good or bad in itself, as HDL and LDL show. A two-dot gauge and comparing three or more reports
 were rejected for now: the first is confusing when limits differ and tight on a phone, and the
 per-test chart already shows the trend. The column is still cramped on a phone, left to GOTA-32 (GOTA-30).
+
+## Era 9 — The old values too (15 December 2026)
+
+The import first left out `earlierResults`, the history columns a later report prints, because they
+name no lab and carry no range. Leaving them out lost years of history that no other file holds.
+They are now saved under the lab of the earliest report that printed them and marked as such; a
+full report of the same date replaces them test by test (GOTA-33).

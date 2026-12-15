@@ -11,7 +11,7 @@ export async function reportsView({ person, reload }) {
       h('td', {}, formatDate(report.collectedOn)),
       h('td', {}, LABS[report.lab]),
       h('td', {}, report.requestedBy ?? ''),
-      h('td', {}, report.fileName, report.imported && h('div', { class: 'muted' }, t('imported')), report.notes.map((note) => h('div', { class: 'muted' }, note))),
+      h('td', {}, report.fileName, report.imported && h('div', { class: 'muted' }, t(report.earlier ? 'earlierValues' : 'imported')), report.notes.map((note) => h('div', { class: 'muted' }, note))),
       h('td', {},
         h('div', { class: 'row' },
           h('a', { class: 'button', href: `#/results/${report.id}` }, t('viewReport')),

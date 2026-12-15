@@ -113,12 +113,44 @@ const REPORT = {
   notes: list(isText, 100),
 };
 
+const EARLIER = {
+  collectedOn: isDate,
+  takenFrom: (v) => Array.isArray(v) && v.length > 0 && v.every(isDate),
+  results: (v) => Array.isArray(v) && v.length > 0 && v.length <= 300,
+};
+
+/**
+ * Old values that a later report prints beside its own. The file gives them no lab, so they take
+ * the lab of the earliest report that printed them, the one nearest in time to the measurement.
+ * Rejected: a lab "unknown", which would have no name, no limits and no place in the lab filter.
+ */
+function checkEarlier(entry, at, reports, problems) {
+  const warnings = [];
+  if (!shape(entry, EARLIER, at, problems)) return null;
+  entry.results.forEach((result, j) => {
+    const where = `${at}.results[${j}]`;
+    checkResult(result, where, problems, warnings);
+    // A range or flag here could only have been copied from another date.
+    if (result?.reference || result?.flag || result?.alternate) {
+      problems.push(`${where}: an earlier value has no reference, flag or alternate`);
+    }
+  });
+  const tests = entry.results.map((r) => r?.test);
+  for (const test of new Set(tests.filter((id, j) => tests.indexOf(id) !== j))) warnings.push(`${test}: listed more than once`);
+  const printedBy = reports
+    .filter((r) => r && entry.takenFrom.includes(r.collectedOn))
+    .sort((a, b) => a.collectedOn.localeCompare(b.collectedOn))[0];
+  if (!printedBy) problems.push(`${at}.takenFrom: no report in the file has these dates`);
+  const results = problems.length > 0 ? entry.results : entry.results.map(oneDensityScale);
+  return { collectedOn: entry.collectedOn, lab: printedBy?.lab, results, warnings };
+}
+
 export function checkImport(data) {
   const problems = [];
   const root = {
     person: isObject,
     reports: (v) => Array.isArray(v) && v.length > 0 && v.length <= 200,
-    'earlierResults?': Array.isArray,
+    'earlierResults?': (v) => Array.isArray(v) && v.length <= 200,
   };
   if (!shape(data, root, 'file', problems)) return { problems };
   shape(data.person, {
@@ -141,6 +173,12 @@ export function checkImport(data) {
     const first = report ? reports.findIndex((other) => other && sameReport(other, report)) : i;
     if (first < i) problems.push(`reports[${i}]: same lab, date and number as reports[${first}]`);
   });
+  const earlier = (data.earlierResults ?? []).map((entry, i) =>
+    checkEarlier(entry, `earlierResults[${i}]`, reports, problems));
+  earlier.forEach((entry, i) => {
+    const first = entry ? earlier.findIndex((other) => other?.collectedOn === entry.collectedOn) : i;
+    if (first < i) problems.push(`earlierResults[${i}]: same date as earlierResults[${first}]`);
+  });
   if (problems.length > 0) return { problems: problems.slice(0, 50) };
 
   const { name, birthDate, beneficiaryNumber } = data.person;
@@ -148,7 +186,6 @@ export function checkImport(data) {
     problems,
     person: { name: name.trim(), birthDate: birthDate || null, beneficiaryNumber: beneficiaryNumber || null },
     reports,
-    // Counted so the screen can say they are left out: they carry no lab and no range.
-    earlierResults: (data.earlierResults ?? []).reduce((n, e) => n + (e?.results?.length ?? 0), 0),
+    earlier,
   };
 }

@@ -57,7 +57,9 @@ outside the app, write it in this format, check it.
   range give, and a test listed twice are warnings, to check in the original.
 - Urine density written as 1.015 is stored as 1015.
 - A report already saved for that person (same lab, date and number) is left out.
-- `earlierResults` are not imported.
+- `earlierResults` are shown and saved too. They take the lab of the earliest report in the file
+  whose date is in `takenFrom`, and are marked as printed by a later report. A value is left out
+  when that test is already saved for that date, and adding the report of that date replaces it.
 - An imported report has no PDF to download.
 
 ## Earlier results

@@ -40,7 +40,7 @@ export function buildTests(history, choice, flagFor, reportId = null) {
   const tests = new Map();
   for (const result of history.results) {
     const report = reports.get(result.reportId);
-    const measurement = { ...result, date: report.collectedOn, lab: report.lab, value: result.number ?? result.text };
+    const measurement = { ...result, date: report.collectedOn, lab: report.lab, earlier: report.earlier, value: result.number ?? result.text };
     const source = choice.tests[result.test] ?? choice.default;
     measurement.limits = limitsFor(measurement, source, history.references);
     measurement.flag = flagFor(measurement.value, measurement.comparator, measurement.limits);

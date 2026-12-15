@@ -43,7 +43,7 @@ function detail(test, history, choice, change) {
       h('tbody', {}, [...test.measurements].reverse().map((m) =>
         h('tr', { class: m.flag === 'high' || m.flag === 'low' ? 'is-out' : null },
           h('td', {}, formatDate(m.date)),
-          h('td', {}, LABS[m.lab]),
+          h('td', {}, LABS[m.lab], m.earlier && h('div', { class: 'muted' }, t('earlierValues'))),
           h('td', { class: 'value' }, `${shown(m)} ${unit(m)}`, flag(m)),
           h('td', {}, limitText(m.limits), m.limits.fallback && ` (${t('fallback')})`),
         ),
@@ -196,7 +196,10 @@ export async function resultsView({ person, goAdd, reportId, otherId }) {
     labs.map((lab) => h('option', { value: `lab:${lab}` }, t('labLimits', { lab: LABS[lab] }))),
   );
   select.value = choice.default;
-  const named = history.reports.map((r) => `${formatDate(r.collectedOn)} · ${LABS[r.lab]}`);
+  const named = history.reports.map((r) =>
+    `${formatDate(r.collectedOn)} · ${LABS[r.lab]}${r.earlier ? ` · ${t('earlierValues')}` : ''}`);
+  // Entries of earlier values are not counted as reports.
+  const count = history.reports.filter((r) => !r.earlier).length;
   // Two reports of one day and lab are told apart by their file.
   function label(report) {
     const i = history.reports.indexOf(report);
@@ -241,7 +244,7 @@ export async function resultsView({ person, goAdd, reportId, otherId }) {
     h('h1', {}, history.person.name),
     h('p', { class: 'muted' }, history.reports.length === 1
       ? t('summaryOne', { from: formatDate(first) })
-      : t('summary', { count: history.reports.length, from: formatDate(first), to: formatDate(last) })),
+      : t('summary', { count, from: formatDate(first), to: formatDate(last) })),
     h('div', { class: 'row' },
       h('label', {}, t('show'), picker),
       history.reports.length > 1 && h('label', {}, t('compareWith'), against),

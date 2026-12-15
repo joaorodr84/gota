@@ -21,9 +21,11 @@ function resultRow(r) {
   );
 }
 
-const reportBlock = (report, already) =>
+// Also draws an entry of earlier values, which has no number, source or notes.
+const reportBlock = (report, already, earlier = false) =>
   h('div', { class: 'report' },
     h('p', {}, h('strong', {}, `${LABS[report.lab]} · ${formatDate(report.collectedOn)}`),
+      earlier && h('span', { class: 'muted' }, ` · ${t('earlierValues')}`),
       report.reportNumber && ` · ${report.reportNumber}`,
       report.source === 'read from a scan' && h('span', { class: 'muted' }, ` · ${t('fromScan')}`)),
     already && h('p', { class: 'muted' }, t('alreadySaved')),
@@ -35,7 +37,7 @@ const reportBlock = (report, already) =>
       h('table', {},
         h('thead', {}, h('tr', {}, ['testName', 'value', 'printed', 'limits'].map((key) => h('th', {}, t(key))))),
         h('tbody', {}, report.results.map(resultRow))),
-      report.notes.map((note) => h('p', { class: 'muted' }, note))),
+      (report.notes ?? []).map((note) => h('p', { class: 'muted' }, note))),
   );
 
 /** `known` is shared with the PDF list, so a person created by either is found by both. */
@@ -60,7 +62,7 @@ export function importPanel(file, { known, selectPerson, refreshPeople }) {
       return;
     }
     const already = (report) => report.savedFor.includes(choice);
-    const fresh = preview.reports.filter((r) => !already(r));
+    const fresh = [...preview.reports, ...preview.earlier].filter((r) => !already(r));
     const select = h('select', {
       disabled: busy || done !== null,
       onchange: () => { choice = select.value === NEW ? NEW : Number(select.value); checked = false; draw(); },
@@ -73,10 +75,11 @@ export function importPanel(file, { known, selectPerson, refreshPeople }) {
       h('label', {}, t('person'), select),
       done === null && h('p', { class: 'error' }, t('importUnchecked')),
       ...preview.reports.map((r) => reportBlock(r, already(r))),
+      ...preview.earlier.map((e) => reportBlock(e, already(e), true)),
       ...[
-        preview.earlierResults > 0 && h('p', { class: 'muted' }, t('earlierLeft', { count: preview.earlierResults })),
         error && h('p', { class: 'error', role: 'alert' }, t(error.message)),
         done && h('p', { class: 'ok', role: 'status' }, t('importSaved', done)),
+        done?.earlier > 0 && h('p', { class: 'ok' }, t('earlierSaved', { count: done.earlier })),
         done === null && fresh.length > 0 && h('label', { class: 'inline' },
           h('input', { type: 'checkbox', checked, onchange: (e) => { checked = e.target.checked; draw(); } }),
           t('importChecked')),

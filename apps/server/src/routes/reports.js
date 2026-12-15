@@ -10,6 +10,8 @@ export const MAX_PDF_BYTES = 10 * 1024 * 1024;
 const PARSER_VERSION = '0.1.0';
 // Stands in the parser version of a report that came from a data file and has no PDF.
 const IMPORTED = 'import';
+// Old values imported from a later report's history column: only part of the report of that date.
+const EARLIER = 'import-earlier';
 const MAX_IMPORT_BYTES = 2 * 1024 * 1024;
 
 /** The upload is parsed here every time: results sent by a browser are never trusted. */
@@ -89,13 +91,43 @@ async function insertResults(db, userId, reportId, report) {
   }
 }
 
-/** What a person already has, in the shape sameReport compares. */
+/**
+ * A report that has a test on a date replaces the earlier value of it, whichever was saved first,
+ * so one measurement is never drawn twice. The lab is not compared: an earlier value's is inferred.
+ */
+async function dropCovered(db, personId) {
+  await db.query(
+    `delete from result t using report e
+     where t.report_id = e.id and e.person_id = $1 and e.parser_version = $2 and exists (
+       select 1 from report r join result o on o.report_id = r.id
+       where r.person_id = e.person_id and r.parser_version <> $2
+         and r.collected_on = e.collected_on and o.test_id = t.test_id)`,
+    [personId, EARLIER],
+  );
+  await db.query(
+    `delete from report e where e.person_id = $1 and e.parser_version = $2
+       and not exists (select 1 from result t where t.report_id = e.id)`,
+    [personId, EARLIER],
+  );
+}
+
+/** "date test" of everything these people have, from a report or an earlier value. */
+const savedValues = async (db, personIds) =>
+  (await db.query(
+    `select r.person_id as "personId", r.collected_on || ' ' || t.test_id as key
+     from result t join report r on r.id = t.report_id where r.person_id = any($1)`,
+    [personIds],
+  )).rows;
+
+const valueKey = (entry, result) => `${entry.collectedOn} ${result.test}`;
+
+/** What a person already has, in the shape sameReport compares. Earlier values are not a report. */
 const savedReports = async (db, personIds) =>
   (await db.query(
     `select person_id as "personId", lab, collected_on as "collectedOn", report_number as "reportNumber",
        parser_version as version
-     from report where person_id = any($1)`,
-    [personIds],
+     from report where person_id = any($1) and parser_version <> $2`,
+    [personIds, EARLIER],
   )).rows;
 
 /** Checked again on saving: what the preview answered is not taken back from the browser. */
@@ -142,6 +174,7 @@ export function reportRoutes({ pool, fileKey }) {
       const sealed = encrypt(fileKey, file, `${user.id}:${hash}`);
       await db.query('insert into report_file values ($1, $2, $3, $4)', [reportId, sealed.iv, sealed.tag, sealed.content]);
       await insertResults(db, user.id, reportId, parsed);
+      await dropCovered(db, person.id);
       return reportId;
     });
     send(response, 201, { id });
@@ -149,15 +182,20 @@ export function reportRoutes({ pool, fileKey }) {
 
   async function previewImport({ request, response, user }) {
     const { data } = await readJson(request, MAX_IMPORT_BYTES);
-    const { person, reports, earlierResults } = checked(data);
+    const { person, reports, earlier } = checked(data);
     const { rows: people } = await pool.query(
       `select id, name, beneficiary_number as number from person where user_id = $1`,
       [user.id],
     );
     const saved = await savedReports(pool, people.map((p) => p.id));
+    const values = await savedValues(pool, people.map((p) => p.id));
+    const has = new Set(values.map((v) => `${v.personId} ${v.key}`));
     send(response, 200, {
       person,
-      earlierResults,
+      earlier: earlier.map((entry) => ({
+        ...entry,
+        savedFor: people.map((p) => p.id).filter((id) => entry.results.every((r) => has.has(`${id} ${valueKey(entry, r)}`))),
+      })),
       suggestedPersonId: matchPerson(people, person)?.id ?? null,
       reports: reports.map((report) => ({
         ...report,
@@ -169,15 +207,20 @@ export function reportRoutes({ pool, fileKey }) {
   async function saveImport({ request, response, user, params, url }) {
     const person = await ownPerson(pool, user, params.id);
     const { data, fileName: name } = await readJson(request, MAX_IMPORT_BYTES);
-    const { reports } = checked(data);
+    const { reports, earlier } = checked(data);
     const cleanName = String(name ?? '').replace(/[^\p{L}\p{N} ._-]/gu, '').slice(0, 150) || 'report.json';
 
-    const count = await transaction(pool, async (db) => {
+    const counts = await transaction(pool, async (db) => {
       // Two saves at once must not both find the report missing.
       await db.query('select 1 from person where id = $1 for update', [person.id]);
       const saved = await savedReports(db, [person.id]);
       const fresh = reports.filter((report) => !saved.some((r) => sameReport(r, report)));
-      const warnings = fresh.flatMap((r) => r.warnings);
+      const has = new Set((await savedValues(db, [person.id])).map((v) => v.key));
+      for (const report of fresh) for (const r of report.results) has.add(valueKey(report, r));
+      const older = earlier
+        .map((entry) => ({ ...entry, results: entry.results.filter((r) => !has.has(valueKey(entry, r))) }))
+        .filter((entry) => entry.results.length > 0);
+      const warnings = [...fresh, ...older].flatMap((r) => r.warnings);
       if (warnings.length > 0 && url.searchParams.get('acceptWarnings') !== '1') {
         throw new HttpError(409, 'has_warnings', { warnings });
       }
@@ -186,9 +229,16 @@ export function reportRoutes({ pool, fileKey }) {
         const reportId = await insertReport(db, person.id, report, { name: cleanName, hash, version: IMPORTED });
         if (reportId) await insertResults(db, user.id, reportId, report);
       }
-      return fresh.length;
+      for (const entry of older) {
+        const report = { ...entry, reportNumber: null, requestedBy: null, notes: [] };
+        const hash = sha256(Buffer.from(JSON.stringify(report))).toString('hex');
+        const reportId = await insertReport(db, person.id, report, { name: cleanName, hash, version: EARLIER });
+        if (reportId) await insertResults(db, user.id, reportId, report);
+      }
+      await dropCovered(db, person.id);
+      return { saved: fresh.length, earlier: older.reduce((n, e) => n + e.results.length, 0) };
     });
-    send(response, 201, { saved: count, skipped: reports.length - count });
+    send(response, 201, { ...counts, skipped: reports.length - counts.saved });
   }
 
   async function history({ response, user, params }) {
@@ -200,7 +250,8 @@ export function reportRoutes({ pool, fileKey }) {
     const reports = await pool.query(
       `select id, lab, collected_on as "collectedOn", report_number as "reportNumber",
          requested_by as "requestedBy", notes, warnings, file_name as "fileName",
-         parser_version = 'import' as imported
+         parser_version in ('import', 'import-earlier') as imported,
+         parser_version = 'import-earlier' as earlier
        from report where person_id = $1 order by collected_on, id`,
       [person.id],
     );
