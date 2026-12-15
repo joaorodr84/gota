@@ -78,3 +78,4 @@ The rules in [CLAUDE.md](../CLAUDE.md) hold on the host as on a laptop: no real 
 repository, staging holds invented data only, a parser that cannot read a line says so.
 Secrets, who holds the key and how to change it: [secrets.md](secrets.md). Staging: [staging.md](staging.md).
 [storage-and-security.md](storage-and-security.md) is updated by GOTA-87, not before.
+Privacy notice, impact assessment and breach procedure: [privacy.md](privacy.md).
