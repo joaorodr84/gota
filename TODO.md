@@ -20,3 +20,5 @@ Every item has a `[P1]`–`[P4]` tag, assigned when it is added. **P1** do next 
 - **GOTA-62 · [P3]** Store the scan, encrypted like other reports, so a value can be checked again later.
 - **GOTA-63 · [P3]** Straighten and clean the image before OCR, read the reference column a second time, and put a mark on the page where each value was read.
 - **GOTA-64 · [P3]** On adding a guide, list medicines that are new, missing, or have a different strength or name from the saved list. It lists differences only and judges none.
+- **GOTA-65 · [P3]** Let the whole app use a wider screen. Today the page stops at 68rem, which leaves wide margins on a large monitor and cramps the results and medication tables.
+- **GOTA-66 · [P2]** Move a person's medication to another person, for when a spreadsheet or guide was imported into the wrong one. Show what will move, ask to confirm, and move prescriptions, medicines and their history together, never half of them.
