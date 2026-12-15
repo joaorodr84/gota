@@ -3,7 +3,7 @@
 Every task carries an ID of the form `GOTA-<n>`. IDs are assigned once, never reused, and never
 renumbered.
 
-**Next ID to assign: `GOTA-58`**
+**Next ID to assign: `GOTA-65`**
 
 If this file and history ever disagree, history wins:
 
@@ -18,6 +18,13 @@ git log --oneline | grep -oE 'GOTA-[0-9]+' | sort -t- -k2 -n | tail -1
 | GOTA-56 | P3 | Install Gota on a phone as a web app | open | — |
 | GOTA-57 | P4 | Native mobile app | open | — |
 | GOTA-47 | P4 | Look up medicines in Infarmed's database | open | — |
+| GOTA-58 | P2 | Ask how a medicine is taken when the workbook gives no time of day | open | — |
+| GOTA-59 | P2 | One command to back up and restore | open | — |
+| GOTA-60 | P2 | Everything to do for the whole family on one page | open | — |
+| GOTA-61 | P3 | A sheet to take to the doctor | open | — |
+| GOTA-62 | P3 | Keep the scanned PDF with a report read by OCR | open | — |
+| GOTA-63 | P3 | Read more of a scanned page | open | — |
+| GOTA-64 | P3 | Show what changed when a new prescription arrives | open | — |
 
 ## Done
 

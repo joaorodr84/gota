@@ -5,7 +5,12 @@ Blood-analysis PDFs in, a clear history of each person's results out, with no AI
 A small web app that runs on your own computer: sign in, drop your reports, and see every test
 across labs against its reference limits. Results and the PDFs themselves are kept in Postgres.
 Labs read today: LABETO, TEST IT Lab, Affidea and J. M. Chau.
-Other reports, such as scans, can be imported as [JSON](docs/report-data.md#importing-into-the-app).
+Scanned reports can be [read with OCR](docs/scans.md) and checked by hand, and other reports can be
+imported as [JSON](docs/report-data.md#importing-into-the-app).
+
+It also keeps track of [medication](docs/medication.md): what each person takes, what is left on
+each prescription, when to go to the pharmacy, the message to send it, and the table to take to a
+doctor.
 
 ## Run it
 
@@ -22,13 +27,16 @@ npm start                  # http://localhost:6074
 There is no sign-up page: users are created with `npm run user`. `npm run user -- password <name>`
 sets a new password and signs that user out everywhere.
 
+Optional: [OCR programs](docs/scans.md#what-the-server-needs) for scanned reports, and
+[email alerts](docs/alerts.md).
+
 Already have a Postgres? Run `npm run setup -- --no-docker`, then set `DATABASE_URL` in `.env`.
 
 ## Keep your data safe
 
 - **Copy `GOTA_FILE_KEY` from `.env` into your password manager.** The PDFs in the database are
   encrypted with it. Lose it and they cannot be opened.
-- Results and names are *not* encrypted inside the database. Turn on disk encryption (BitLocker).
+- Results and names are *not* encrypted inside the database (medication is). Turn on disk encryption (BitLocker).
 - The app answers only on this computer. Do not expose it to a network without HTTPS.
 
 Back up (the file holds health data, so store it somewhere private):

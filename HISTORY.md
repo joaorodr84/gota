@@ -79,3 +79,20 @@ The import first left out `earlierResults`, the history columns a later report p
 name no lab and carry no range. Leaving them out lost years of history that no other file holds.
 They are now saved under the lab of the earliest report that printed them and marked as such; a
 full report of the same date replaces them test by test (GOTA-33).
+
+## Era 10 — Medication (15 December 2026)
+
+Gota grew a second area. Guides are read by position, like lab reports; everything about medication
+is encrypted in the database, unlike results, because a medicine list says more about a person than
+a column of numbers, and nothing needs to query it (GOTA-39, GOTA-41). The forecast errs early on
+purpose: packages that would expire before they are needed are not counted as stock, which the
+spreadsheet it replaces did (GOTA-44). The workbook importer reads the file's own XML, with no
+spreadsheet library, and previews everything before saving (GOTA-53). The medication table is drawn
+as a PDF in the browser, so it never leaves the machine (GOTA-52).
+
+## Era 11 — Scans and alerts (15 December 2026)
+
+OCR was measured before it was designed around: on two real scans, checked privately, it found only
+part of the values and misread some limits. So it fills a form that a person confirms row by row
+beside the page, instead of saving anything. It runs locally, through pipes (GOTA-24). Alert emails
+carry counts and dates and no names (GOTA-49).

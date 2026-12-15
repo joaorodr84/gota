@@ -1,9 +1,11 @@
 # Medication: the idea and what limits it
 
-A possible second area for Gota: for each person, what they take, how much is left to collect on
-each prescription, until when, and when to act. Under discussion; nothing is built.
+The second area of Gota: for each person, what they take, how much is left to collect on each
+prescription, until when, and when to act. Built on 15 December 2026, under the Medication page:
+To do, Pharmacy message, Medicines, Prescriptions, Visits, Table and Import. The calculations are
+in `apps/web/public/js/meds.js`, the storage in `apps/server/src/medication-store.js`.
 
-## What it would answer
+## What it answers
 
 - How many days of each medicine are left at home.
 - How many packages are left on the prescription, and until when.
@@ -42,7 +44,7 @@ The workbook in use today has these parts, and Gota should lose none of them:
 | Below each prescription | The text to email to the pharmacy, built by formulas |
 | Stock sheet | Packages left per medicine across prescriptions, the days they cover, and a colour for 0, 1 and 2 or more |
 
-What Gota should do better:
+What Gota does better:
 
 - A package on an expired prescription must not count as stock (the workbook counts it).
 - No fixed number of prescriptions or of medicines per prescription.
@@ -75,7 +77,8 @@ columns with `semanal`.
 ## Decided (15 December 2026)
 
 - Each pharmacy visit is recorded by the user; the app does not assume collection on schedule.
-- A calendar entry is enough as a reminder. Email and phone alerts are parked.
+- A calendar entry is the main reminder. Email alerts are optional ([alerts](alerts.md)); phone and
+  text alerts were not built.
 - Reading the prescription guide comes before entering medicines by hand.
 
 ## Rules in Portugal (checked 15 December 2026)
