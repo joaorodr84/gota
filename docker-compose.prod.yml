@@ -51,6 +51,8 @@ services:
       HOST: 0.0.0.0
       GOTA_ALLOWED_HOSTS: ${GOTA_DOMAIN:?set GOTA_DOMAIN in prod.env}
       GOTA_SECURE_COOKIES: "1"
+      # A user without two-factor sign-in cannot sign in. Add one with: npm run user -- totp <name>
+      GOTA_REQUIRE_TOTP: "1"
       # X-Forwarded-For is believed only from the proxy, whose address is fixed by the subnet below.
       GOTA_TRUSTED_PROXIES: 172.28.0.0/24
     # frontend for the proxy; backend for the database. Mail (GOTA-82) needs the frontend's way out.

@@ -18,7 +18,7 @@ Flags are computed when shown, so changing the chosen reference never rewrites r
 
 | Risk | Protection |
 | --- | --- |
-| Another person using the app | Login; passwords hashed with scrypt; five wrong attempts lock a name, and twenty lock an address, for 15 minutes, kept in the database; each user sees only their own people |
+| Another person using the app | Login; passwords of 14 characters or more, hashed with scrypt; a second factor (an authenticator app code, or a one-use recovery code) for every account when `GOTA_REQUIRE_TOTP=1`; no sign-up, accounts are made only with `npm run user`; five wrong attempts lock a name, and twenty lock an address, for 15 minutes, kept in the database; each user sees only their own people |
 | Another website or device reaching it | Listens on `127.0.0.1`; `Host` header checked; session cookie is HttpOnly and SameSite=Strict; changes need a header other sites cannot send |
 | Malicious text in a PDF | The page builds elements, never markup, and allows no inline or external code |
 | A stolen database dump | PDFs are AES-256-GCM encrypted with a key kept outside the database; passwords and sessions are stored only as hashes |

@@ -20,7 +20,7 @@ Desktop on Windows).
 ```sh
 npm install
 npm run setup              # writes .env and starts Postgres
-npm run user -- add ana    # asks for a password (10 characters or more)
+npm run user -- add ana    # asks for a password (14 characters or more; then `npm run user -- totp ana` sets up two-factor sign-in)
 npm start                  # http://localhost:6074
 ```
 

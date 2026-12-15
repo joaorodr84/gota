@@ -11,6 +11,8 @@ export function loadConfig(env = process.env) {
     host,
     allowedHosts: env.GOTA_ALLOWED_HOSTS?.split(',').map((h) => h.trim()) ?? [`localhost:${port}`, `127.0.0.1:${port}`],
     secureCookies: env.GOTA_SECURE_COOKIES === '1',
+    // Every account needs a second factor to sign in. Off on a laptop, on in docker-compose.prod.yml.
+    requireTotp: env.GOTA_REQUIRE_TOTP === '1',
     // Where X-Forwarded-For may be believed from. Empty (the default) means nowhere.
     trustedProxies: env.GOTA_TRUSTED_PROXIES?.split(',').map((p) => p.trim()).filter(Boolean) ?? [],
   };

@@ -10,9 +10,13 @@ Open work is listed in [TODO.md](TODO.md).
 ### Changed
 
 - Dates always show the day with two digits (07, not 7).
+- A new password must have at least 14 characters instead of 10. Existing passwords keep working.
 
 ### Added
 
+- Sign-in can ask for a six-digit code from an authenticator app, or one of 10 one-time recovery
+  codes. The owner sets it up from the command line.
+- The sign-in form shows a code field when a code is asked for.
 - Importing a JSON file also saves its earlier values (old results printed by a later report), so
   they appear in the history and charts, marked as such, with the lab of the report that printed
   them.
