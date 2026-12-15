@@ -1,9 +1,13 @@
 # The Gota server as a container. Read docs/hosting-plan.md first.
 #
 # Base: Debian slim, not Alpine. pdfjs and the OCR programs below are tested on glibc, and a
-# musl surprise would show up as a scan that silently reads worse. Pinned to a version tag here;
-# pinning the digest and the update routine belong to GOTA-86.
-FROM node:22-bookworm-slim
+# musl surprise would show up as a scan that silently reads worse.
+#
+# Pinned to an exact version AND its digest (GOTA-86): the version says what it is to a reader, the
+# digest makes the build the same bytes tomorrow even if the tag is moved. A floating `22` would
+# take in a new Node on any rebuild with nobody having looked at it. Dependabot proposes the next
+# tag and digest every week; docs/updates.md says how fast a security fix is taken.
+FROM node:22.24.0-bookworm-slim@sha256:bb1bfa8eeb0ecbb463fc52f1b689d147b73f53cc57ab6cf0d22eb27504e27070
 
 # Scanned reports are read with pdftoppm and tesseract (apps/server/src/scan.js). Without them
 # the server still starts and answers 501 for a scan, so a missing package would go unnoticed.

@@ -1,0 +1,48 @@
+# Once a week, and by hand: known weaknesses in what the app depends on and in the image it ships
+# in (GOTA-86). It fails the run when it finds one at or above the rule in docs/updates.md, and
+# GitHub emails the person who last changed the schedule when a scheduled run fails. Nothing here
+# sends anything out: the findings are in the run's log, and the repository is public, so a log
+# names packages and versions, never data.
+name: Security
+
+on:
+  schedule:
+    # Monday 06:17 UTC, off the hour so it does not queue with everyone else's.
+    - cron: "17 6 * * 1"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  dependencies:
+    name: Dependencies have no serious known weakness
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      # What ships: high and critical fail the run. Tools that only run on a developer's computer
+      # are checked too but only reported, since they never touch a household's data.
+      - name: What the server ships with
+        run: npm audit --omit=dev --audit-level=high
+      - name: Everything, for the record
+        run: npm audit --audit-level=critical || true
+
+  image:
+    name: The image has no serious fixable weakness
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+      - name: Build the image
+        run: docker build --tag gota:scan .
+      - uses: aquasecurity/trivy-action@ed142fd0673e97e23eac54620cfb913e5ce36c25 # v0.36.0
+        with:
+          image-ref: gota:scan
+          severity: HIGH,CRITICAL
+          # A finding with no fix yet cannot be acted on; it is looked at again next week.
+          ignore-unfixed: true
+          exit-code: "1"

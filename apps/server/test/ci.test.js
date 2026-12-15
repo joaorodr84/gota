@@ -34,3 +34,16 @@ test('the three jobs are named as docs/ci.md tells the owner to require them', a
     assert.ok(doc.includes(`**${name}**`), `${name} in the doc`);
   }
 });
+
+test('every action is pinned to a commit and the base image to a version and a digest', async () => {
+  const { readdir } = await import('node:fs/promises');
+  const dir = new URL('../../../.github/workflows/', import.meta.url);
+  for (const name of (await readdir(dir)).filter((n) => n.endsWith('.yml'))) {
+    const text = await readFile(new URL(name, dir), 'utf8');
+    for (const [, ref] of text.matchAll(/^\s*- uses: (\S+)/gm)) {
+      assert.match(ref, /@[0-9a-f]{40}$/, `${name}: ${ref} is not pinned to a commit`);
+    }
+  }
+  const dockerfile = await readFile(new URL('../../../Dockerfile', import.meta.url), 'utf8');
+  assert.match(dockerfile, /^FROM node:\d+\.\d+\.\d+-bookworm-slim@sha256:[0-9a-f]{64}$/m);
+});

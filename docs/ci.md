@@ -20,8 +20,7 @@ and it is a fast-forward from `develop`, so protecting `main` costs nothing in o
 
 ## Not done here
 
-- Actions are pinned to a major version (`@v4`), not to a commit. Pinning to a commit, and keeping
-  those pins and the base image up to date, is GOTA-86.
+- Actions are pinned to a commit (with the version in a comment), and the base image to a version and digest; Dependabot proposes the updates ([updates.md](updates.md)).
 - The image is built but not published. Deploying it is GOTA-79.
 - Written without being able to run it: Docker and GitHub Actions are not on the development
   machine. The first run on GitHub is the real test; read it, and fix the workflow, not the tests.
