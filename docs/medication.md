@@ -31,6 +31,12 @@ Example with invented numbers: 56 units per package at 1.5 a day is 37 full days
 
 A prescription also stops at its validity date, so packages not collected by then do not count.
 
+## Decided (15 December 2026)
+
+- Each pharmacy visit is recorded by the user; the app does not assume collection on schedule.
+- A calendar entry is enough as a reminder. Email and phone alerts are parked.
+- Reading the prescription guide comes before entering medicines by hand.
+
 ## Rules in Portugal (checked 15 December 2026)
 
 - Long-term prescriptions are valid for 12 months, short or medium ones for 30 days

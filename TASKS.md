@@ -3,7 +3,7 @@
 Every task carries an ID of the form `GOTA-<n>`. IDs are assigned once, never reused, and never
 renumbered.
 
-**Next ID to assign: `GOTA-48`**
+**Next ID to assign: `GOTA-50`**
 
 If this file and history ever disagree, history wins:
 
@@ -15,14 +15,16 @@ git log --oneline | grep -oE 'GOTA-[0-9]+' | sort -t- -k2 -n | tail -1
 
 | ID | Pri | Task | Status | Commit |
 | --- | --- | --- | --- | --- |
+| GOTA-48 | P2 | Record each pharmacy visit | open | — |
+| GOTA-49 | P4 | Email or phone alerts | open | — |
 | GOTA-41 | P2 | Decide how medication data is protected in the database | open | — |
 | GOTA-42 | P2 | Keep each person's medicines, typed in by hand | open | — |
 | GOTA-43 | P2 | Track prescriptions: packages left and validity | open | — |
 | GOTA-44 | P2 | Forecast when to buy and when to ask for a new prescription | open | — |
-| GOTA-45 | P3 | Export reminders to a calendar | open | — |
+| GOTA-45 | P2 | Export reminders to a calendar | open | — |
 | GOTA-46 | P3 | Mark medication changes on the blood result charts | open | — |
 | GOTA-47 | P4 | Look up medicines in Infarmed's database | open | — |
-| GOTA-39 | P3 | Read prescription guides, as the format spec describes | open | — |
+| GOTA-39 | P2 | Read prescription guides, as the format spec describes | open | — |
 | GOTA-24 | P3 | Read scanned reports (images with no text), with every value confirmed by hand | open | — |
 | GOTA-32 | P3 | Make the comparison easier to reach, read on a phone and print | open | — |
 | GOTA-35 | P2 | Choose a default person, saved in the account | open | — |
