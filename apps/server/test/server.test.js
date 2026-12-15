@@ -229,7 +229,8 @@ test('changing the password signs out the other sessions', { skip }, async () =>
 test('the default person is saved in the account, only for your own, and cleared with them', { skip }, async () => {
   const made = (await call(ana, 'POST', '/api/people', { body: { name: 'Pessoa Predefinida' } })).json;
   const set = (cookie, id) => call(cookie, 'PATCH', '/api/me', { body: { defaultPersonId: id } });
-  assert.equal((await set(rui, made.id)).status, 404);
+  // An earlier test changed rui's password and signed him out.
+  assert.equal((await set(await signIn('rui', 'another-long-password'), made.id)).status, 404);
   assert.equal((await set(ana, made.id)).status, 200);
   const me = () => call(ana, 'GET', '/api/me').then((r) => r.json);
   assert.equal((await me()).defaultPersonId, made.id);
