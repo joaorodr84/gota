@@ -5,7 +5,8 @@ import { after, before, test } from 'node:test';
 import { createApp } from '../src/app.js';
 import { hashPassword } from '../src/crypto.js';
 import { createPool, migrate } from '../src/db.js';
-import { affideaPdf } from './make-pdf.js';
+import { affideaPdf, makePdf } from './make-pdf.js';
+import { guidePages } from '../../parsers/test/guide-fixture.js';
 import { readFile } from 'node:fs/promises';
 
 const url = process.env.TEST_DATABASE_URL;
@@ -239,4 +240,50 @@ test('the default person is saved in the account, only for your own, and cleared
   assert.equal((await me()).defaultPersonId, made.id);
   await call(ana, 'DELETE', `/api/people/${made.id}`);
   assert.equal((await me()).defaultPersonId, null);
+});
+
+const guidePdf = (options) => makePdf(guidePages(options)[0]);
+const newPerson = async (cookie, name) => (await call(cookie, 'POST', '/api/people', { body: { name } })).json;
+
+test('a prescription guide is saved once, sealed, and its codes stay out of the export', { skip }, async () => {
+  const person = await newPerson(ana, 'Maria Exemplo');
+  const pdf = guidePdf();
+  const preview = await call(ana, 'POST', '/api/guides/parse', { body: pdf });
+  assert.equal(preview.status, 200);
+  assert.deepEqual(preview.json.warnings, []);
+
+  const save = () => call(ana, 'POST', `/api/people/${person.id}/guides`, { body: pdf });
+  const saved = await save();
+  assert.equal(saved.status, 201);
+  assert.equal((await save()).status, 409);
+
+  const { json } = await call(ana, 'GET', `/api/people/${person.id}/medication`);
+  assert.equal(json.prescriptions[0].accessCode, '000000');
+  assert.equal(json.prescriptions[0].items.length, 2);
+  assert.equal(json.prescriptions[0].hasFile, true);
+
+  const { rows } = await pool.query('select sealed, file from prescription where id = $1', [saved.json.id]);
+  for (const bytes of [rows[0].sealed, rows[0].file]) assert.ok(!bytes.toString('latin1').includes('Exemplamina'));
+  const file = await call(ana, 'GET', `/api/prescriptions/${saved.json.id}/file`);
+  assert.deepEqual(file.bytes, pdf);
+
+  const exported = (await call(ana, 'GET', `/api/people/${person.id}/export`)).json.medication;
+  assert.equal(exported.prescriptions.length, 1);
+  assert.equal('accessCode' in exported.prescriptions[0], false);
+  assert.equal('optionCode' in exported.prescriptions[0], false);
+
+  const other = await signIn('rui', 'another-long-password');
+  for (const [method, path] of [
+    ['GET', `/api/people/${person.id}/medication`],
+    ['GET', `/api/prescriptions/${saved.json.id}/file`],
+    ['DELETE', `/api/prescriptions/${saved.json.id}`],
+    ['POST', `/api/people/${person.id}/guides`],
+  ]) {
+    assert.equal((await call(other, method, path, { body: method === 'POST' ? pdf : undefined })).status, 404, path);
+  }
+  assert.equal((await call(ana, 'DELETE', `/api/prescriptions/${saved.json.id}`)).status, 204);
+});
+
+test('a lab report is not accepted as a guide', { skip }, async () => {
+  assert.equal((await call(ana, 'POST', '/api/guides/parse', { body: affideaPdf() })).status, 422);
 });

@@ -121,6 +121,9 @@ table.overview > thead th:nth-child(3) { width: 33%; }
 table.overview > tbody > tr > td:first-child:not([colspan]) { overflow-wrap: anywhere; }
 td .row { flex-wrap: nowrap; }
 ul.warnings { color: var(--out); }
+nav.tabs { flex: none; border-bottom: 1px solid var(--line); margin: 1rem 0; }
+nav.tabs a { padding: .6rem .8rem; }
+.row.actions { margin-top: 1rem; }
 .badge { display: inline-block; margin-left: .5rem; padding: 0 .4rem; border-radius: 4px; background: var(--band); font-size: .8rem; font-weight: 600; }
 .report { border-top: 1px solid var(--line); margin-top: 1rem; padding-top: .5rem; }
 .report + button { margin-top: 1rem; }

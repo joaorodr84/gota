@@ -17,6 +17,7 @@ Open work is listed in [TODO.md](TODO.md).
   they appear in the history and charts, marked as such, with the lab of the report that printed
   them.
 - A person can be made the default, and the app opens on them.
+- A Medication page reads a prescription guide PDF and saves the prescription and its medicines.
 
 ## 2026-12-15
 

@@ -4,12 +4,13 @@ import { language, t } from './i18n.js';
 import { accountView } from './views/account.js';
 import { addView } from './views/add.js';
 import { loginView } from './views/login.js';
+import { medicationView } from './views/medication.js';
 import { peopleView } from './views/people.js';
 import { reportsView } from './views/reports.js';
 import { resultsView } from './views/results.js';
 import { settingsView } from './views/settings.js';
 
-const VIEWS = { results: resultsView, reports: reportsView, add: addView, people: peopleView, settings: settingsView, account: accountView };
+const VIEWS = { results: resultsView, reports: reportsView, add: addView, medication: medicationView, people: peopleView, settings: settingsView, account: accountView };
 const root = document.getElementById('app');
 const state = { username: null, theme: 'gota', people: [], personId: null, defaultPersonId: null };
 let drawing = 0;
@@ -55,6 +56,7 @@ async function render() {
 
   const content = await VIEWS[name]({
     person: person(),
+    tab: route()[1],
     reportId: Number(route()[1]) || null,
     otherId: Number(route()[2]) || null,
     people: state.people,

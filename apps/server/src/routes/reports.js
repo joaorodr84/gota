@@ -4,6 +4,7 @@ import { decrypt, encrypt, sha256 } from '../crypto.js';
 import { transaction } from '../db.js';
 import { HttpError, readBody, readJson, send } from '../http.js';
 import { checkImport, sameReport } from '../import.js';
+import { exportMedication } from './medication.js';
 import { ownPerson } from './people.js';
 
 export const MAX_PDF_BYTES = 10 * 1024 * 1024;
@@ -274,7 +275,8 @@ export function reportRoutes({ pool, fileKey }) {
 
   async function exportPerson({ response, user, params }) {
     const person = await ownPerson(pool, user, params.id);
-    send(response, 200, await loadHistory(person, user), {
+    const data = { ...(await loadHistory(person, user)), medication: await exportMedication(pool, fileKey, user, person) };
+    send(response, 200, data, {
       'content-disposition': `attachment; filename="gota-person-${person.id}.json"`,
     });
   }

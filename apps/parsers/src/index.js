@@ -8,6 +8,7 @@ export { extractPages } from './pdf.js';
 export { CATALOG, convertUnit } from './catalog.js';
 export { flagFor } from './engine.js';
 export { toNumber } from './text.js';
+export { isGuide, medicineParts, parseGuide } from './guide.js';
 export const LABS = [labeto, testit, affidea, chau];
 
 /** The report as plain text, one printed line per line: what `detect` and `report` search. */

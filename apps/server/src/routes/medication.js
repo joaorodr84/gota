@@ -1,0 +1,137 @@
+import { randomBytes } from 'node:crypto';
+import * as pdfjs from 'pdfjs-dist/legacy/build/pdf.mjs';
+import { extractPages, isGuide, parseGuide } from '@gota/parsers';
+import { transaction } from '../db.js';
+import { HttpError, readBody, send } from '../http.js';
+import { medicationStore } from '../medication-store.js';
+import { context, open } from '../sealed.js';
+import { ownPerson } from './people.js';
+
+const MAX_PDF_BYTES = 10 * 1024 * 1024;
+
+export const newItemId = () => randomBytes(6).toString('hex');
+
+/** Everything about a person's medication, as the screens use it. */
+export async function loadMedication(db, key, user, person) {
+  const store = medicationStore(key, user, person);
+  return {
+    medicines: await store.list(db, 'medicine'),
+    prescriptions: await store.list(db, 'prescription'),
+    visits: await store.list(db, 'visit'),
+  };
+}
+
+/** For the data export: the two codes would let a pharmacy dispense, so they stay behind. */
+export async function exportMedication(db, key, user, person) {
+  const data = await loadMedication(db, key, user, person);
+  return {
+    ...data,
+    prescriptions: data.prescriptions.map(({ accessCode, optionCode, hasFile, ...rest }) => rest),
+  };
+}
+
+async function readGuide(request) {
+  const file = await readBody(request, MAX_PDF_BYTES);
+  if (!file.subarray(0, 5).equals(Buffer.from('%PDF-'))) throw new HttpError(415, 'not_a_pdf');
+  let pages;
+  try {
+    pages = await extractPages(pdfjs, new Uint8Array(file));
+  } catch {
+    throw new HttpError(422, 'unreadable_pdf');
+  }
+  if (!isGuide(pages)) throw new HttpError(422, 'not_a_guide');
+  return { file, guide: parseGuide(pages) };
+}
+
+/** What is kept of a guide. Without these an item cannot be counted, so none may be missing. */
+function fromGuide(guide) {
+  const complete = guide.prescriptionNumber && guide.issuedOn && guide.items.length > 0 &&
+    guide.items.every((item) => item.quantity !== null && item.validUntil !== null);
+  if (!complete) throw new HttpError(422, 'incomplete_guide', { warnings: guide.warnings });
+  return {
+    source: 'guide',
+    number: guide.prescriptionNumber,
+    issuedOn: guide.issuedOn,
+    doctor: guide.prescriber ?? '',
+    reason: '',
+    accessCode: guide.accessCode ?? '',
+    optionCode: guide.optionCode ?? '',
+    items: guide.items.map(({ line, quantity, maxCost, ...item }) => ({
+      id: newItemId(),
+      medicineId: null,
+      packages: quantity,
+      collectedBefore: 0,
+      ...item,
+    })),
+  };
+}
+
+export function medicationRoutes({ pool, fileKey }) {
+  /** One change at a time per person, so two saves cannot both find something missing. */
+  const change = (user, person, work) =>
+    transaction(pool, async (db) => {
+      await db.query('select 1 from person where id = $1 for update', [person.id]);
+      return work(db, medicationStore(fileKey, user, person));
+    });
+
+  async function read({ response, user, params }) {
+    const person = await ownPerson(pool, user, params.id);
+    send(response, 200, await loadMedication(pool, fileKey, user, person));
+  }
+
+  async function previewGuide({ request, response }) {
+    const { guide } = await readGuide(request);
+    send(response, 200, guide);
+  }
+
+  async function saveGuide({ request, response, user, params, url }) {
+    const person = await ownPerson(pool, user, params.id);
+    const { file, guide } = await readGuide(request);
+    const record = fromGuide(guide);
+    if (guide.warnings.length > 0 && url.searchParams.get('acceptWarnings') !== '1') {
+      throw new HttpError(409, 'has_warnings', { warnings: guide.warnings });
+    }
+    const id = await change(user, person, async (db, store) => {
+      const saved = await store.list(db, 'prescription');
+      if (saved.some((p) => p.number === record.number)) throw new HttpError(409, 'already_saved');
+      const created = await store.insert(db, 'prescription', record);
+      await store.setFile(db, created, file);
+      return created;
+    });
+    send(response, 201, { id });
+  }
+
+  /** The person a record belongs to, if it is this user's. */
+  async function ownRecord(user, table, id) {
+    const { rows } = await pool.query(
+      `select t.person_id from ${table} t join person p on p.id = t.person_id where t.id = $1 and p.user_id = $2`,
+      [Number(id), user.id],
+    );
+    if (!rows[0]) throw new HttpError(404, 'not_found');
+    return ownPerson(pool, user, rows[0].person_id);
+  }
+
+  async function guideFile({ response, user, params }) {
+    const person = await ownRecord(user, 'prescription', params.id);
+    const { rows } = await pool.query('select file from prescription where id = $1', [Number(params.id)]);
+    if (!rows[0].file) throw new HttpError(404, 'not_found');
+    send(response, 200, open(fileKey, rows[0].file, context(user.id, person.id, 'guide')), {
+      'content-type': 'application/pdf',
+      'content-disposition': `attachment; filename="guide-${Number(params.id)}.pdf"`,
+    });
+  }
+
+  async function removePrescription({ response, user, params }) {
+    const person = await ownRecord(user, 'prescription', params.id);
+    await change(user, person, (db, store) => store.remove(db, 'prescription', Number(params.id)));
+    send(response, 204);
+  }
+
+  return [
+    ['GET', '/api/people/:id/medication', read],
+    ['POST', '/api/guides/parse', previewGuide],
+    ['POST', '/api/people/:id/guides', saveGuide],
+    ['GET', '/api/prescriptions/:id/file', guideFile],
+    ['DELETE', '/api/prescriptions/:id', removePrescription],
+  ];
+}

@@ -10,7 +10,6 @@ Every item has a `[P1]`–`[P4]` tag, assigned when it is added. **P1** do next 
 
 ## Backlog
 
-- **GOTA-39 · [P2]** Read prescription guides, as [docs/prescription-guide.md](docs/prescription-guide.md) describes: a parser with invented fixtures, then saving each person's guides and listing their medicines. The access and option codes are read and stored encrypted, and never exported; QR codes are not read. This comes before typed entry, and saving needs GOTA-41. More sample guides are needed to settle the spec's unknowns.
 - **GOTA-42 · [P2]** Medicines per person: taken from a saved guide (GOTA-39) or typed in by hand. Name, strength, units per package, what it is for, notes, in use or stopped, and a confirmed schedule: units at breakfast, lunch, snack, dinner and bedtime, or weekly, monthly or as needed. Units at home. Follows [docs/medication.md](docs/medication.md); needs GOTA-41 and GOTA-39.
 - **GOTA-43 · [P2]** Prescriptions per medicine: number, codes, doctor, reason, packages prescribed and validity. Packages on an expired prescription do not count. Shows what is left and what would expire uncollected. Needs GOTA-42.
 - **GOTA-48 · [P2]** Record each pharmacy visit: date and packages collected, in as few taps as possible, correctable afterwards. The packages left and the forecast follow from it. Needs GOTA-43.
