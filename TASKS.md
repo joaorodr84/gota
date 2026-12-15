@@ -3,7 +3,7 @@
 Every task carries an ID of the form `GOTA-<n>`. IDs are assigned once, never reused, and never
 renumbered.
 
-**Next ID to assign: `GOTA-26`**
+**Next ID to assign: `GOTA-27`**
 
 If this file and history ever disagree, history wins:
 
@@ -21,6 +21,7 @@ git log --oneline | grep -oE 'GOTA-[0-9]+' | sort -t- -k2 -n | tail -1
 
 | ID | Pri | Task | Status | Date | Commit |
 | --- | --- | --- | --- | --- | --- |
+| GOTA-26 | P2 | Document the report data JSON with a schema and an invented example | done | 2026-12-15 | — |
 | GOTA-25 | P1 | Keep the user-data folder out of the repository | done | 2026-12-15 | — |
 | GOTA-23 | P1 | Read J. M. Chau reports, as a lab of their own | done | 2026-12-15 | — |
 | GOTA-22 | P1 | Read the 2023 and 2025 LABETO layouts and the tests they add | done | 2026-12-15 | — |

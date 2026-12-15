@@ -1,0 +1,79 @@
+{
+  "person": {
+    "name": "Pessoa Exemplo",
+    "birthDate": "1990-01-01",
+    "beneficiaryNumber": "000000000"
+  },
+  "reports": [
+    {
+      "lab": "labeto",
+      "collectedOn": "2020-03-10",
+      "reportNumber": "0000001",
+      "requestedBy": "Dr. Exemplo",
+      "source": "PDF text",
+      "results": [
+        {
+          "test": "glucose",
+          "specimen": "blood",
+          "value": 104,
+          "comparator": null,
+          "unit": "mg/dL",
+          "reference": { "low": 70, "high": 100 },
+          "flag": "high",
+          "printed": { "value": "104", "unit": "mg/dL" },
+          "alternate": { "value": 5.77, "unit": "mmol/L", "reference": { "low": 3.89, "high": 5.55 } }
+        },
+        {
+          "test": "neutrophils_pct",
+          "specimen": "blood",
+          "value": 55.5,
+          "comparator": null,
+          "unit": "%",
+          "reference": { "low": 40, "high": 75 },
+          "flag": "normal",
+          "printed": { "value": "55,5", "unit": "%" }
+        },
+        {
+          "test": "urine_leucocytes",
+          "specimen": "urine",
+          "value": 4,
+          "comparator": "<",
+          "unit": "/uL",
+          "reference": { "low": null, "high": 6.5 },
+          "flag": "normal",
+          "printed": { "value": "< 4", "unit": "/uL" },
+          "alternate": { "value": "< 1", "unit": "/field", "reference": null }
+        },
+        {
+          "test": "urine_colour",
+          "specimen": "urine",
+          "value": "Amarelo claro",
+          "comparator": null,
+          "unit": null,
+          "reference": null,
+          "flag": null,
+          "printed": { "value": "Amarelo claro", "unit": null }
+        }
+      ],
+      "notes": ["Observação inventada."]
+    }
+  ],
+  "earlierResults": [
+    {
+      "collectedOn": "2019-03-05",
+      "takenFrom": ["2020-03-10"],
+      "results": [
+        {
+          "test": "glucose",
+          "specimen": "blood",
+          "value": 95,
+          "comparator": null,
+          "unit": "mg/dL",
+          "reference": null,
+          "flag": null,
+          "printed": { "value": "95", "unit": "mg/dL" }
+        }
+      ]
+    }
+  ]
+}
