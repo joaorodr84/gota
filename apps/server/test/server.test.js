@@ -4,7 +4,8 @@ import { createServer } from 'node:http';
 import { after, before, test } from 'node:test';
 import { createApp } from '../src/app.js';
 import { hashPassword } from '../src/crypto.js';
-import { createPool, migrate } from '../src/db.js';
+import { migrate } from '../src/db.js';
+import { schemaPool } from './seed.js';
 import { affideaPdf, makePdf } from './make-pdf.js';
 import { exampleWorkbook } from './make-xlsx.js';
 import { guidePages } from '../../parsers/test/guide-fixture.js';
@@ -14,6 +15,7 @@ const url = process.env.TEST_DATABASE_URL;
 const skip = url ? false : 'TEST_DATABASE_URL is not set';
 const FILE_KEY = Buffer.alloc(32, 7);
 let pool;
+let scratch;
 let server;
 let origin;
 let ana;
@@ -43,8 +45,10 @@ const signIn = async (username, password = 'a-long-password') => {
 
 before(async () => {
   if (skip) return;
-  pool = createPool(url);
-  await pool.query('drop schema public cascade; create schema public');
+  // Its own schema, never "public": this file used to drop public, which would erase a real
+  // database if TEST_DATABASE_URL pointed at one. The other server tests already do this.
+  scratch = await schemaPool(url, 'gota_server_test');
+  pool = scratch.pool;
   await migrate(pool);
   for (const name of ['ana', 'rui']) {
     await pool.query('insert into app_user (username, password_hash) values ($1, $2)', [
@@ -64,6 +68,7 @@ before(async () => {
 after(async () => {
   server?.close();
   server?.closeAllConnections();
+  await scratch?.drop();
   await pool?.end();
 });
 

@@ -64,8 +64,9 @@ npm test
 new migration is applied at the next restart. In Claude Code, the `start-services` agent starts
 Postgres if needed and then this, and `stop-services` stops the app.
 
-The server tests are skipped unless `TEST_DATABASE_URL` points to a database kept only for tests:
-**they erase it**.
+The server tests are skipped unless `TEST_DATABASE_URL` is set. Each test file works in its own
+schema (`gota_…_test`) and drops it afterwards, never touching `public`, but use a database kept for
+tests anyway.
 
 | Folder | What |
 | --- | --- |
