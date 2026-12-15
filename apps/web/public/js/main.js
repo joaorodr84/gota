@@ -87,6 +87,7 @@ async function render() {
   root.replaceChildren(
     // Staging looks like the real thing on purpose, so it says what it is on every screen.
     state.environment === 'staging' && h('p', { class: 'environment-banner', role: 'note' }, t('stagingBanner')),
+    state.alertsLate && h('p', { class: 'environment-banner', role: 'alert' }, t('alertsLate')),
     h('header', { class: 'top' },
       h('div', { class: 'top-inner' },
         h('a', { class: 'logo', href: '#/results' }, h('img', { src: '/favicon.svg', alt: '' }), 'Gota'),
@@ -106,6 +107,7 @@ async function start() {
     const me = await api('GET', '/me');
     state.username = me.username;
     state.environment = me.environment;
+    state.alertsLate = me.alertsLate === true;
     state.defaultPersonId = me.defaultPersonId;
     state.warnDays = me.warnDays;
     state.maxMonths = me.maxMonths;

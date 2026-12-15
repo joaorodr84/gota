@@ -15,6 +15,8 @@ export function loadConfig(env = process.env) {
     secureCookies: env.GOTA_SECURE_COOKIES === '1',
     // development, staging or production. Staging holds invented data only (docs/staging.md).
     environment: environmentFrom(env),
+    // Who is mailed by "npm run alerts -- --all" ("user=address,user=address"). Empty: no alerts are expected.
+    alertTo: env.GOTA_ALERT_TO ?? '',
     // Every account needs a second factor to sign in. Off on a laptop, on in docker-compose.prod.yml.
     requireTotp: env.GOTA_REQUIRE_TOTP === '1',
     // Where X-Forwarded-For may be believed from. Empty (the default) means nowhere.

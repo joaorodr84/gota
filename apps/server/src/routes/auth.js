@@ -1,5 +1,7 @@
 import { hashPassword, newToken, sha256, verifyPassword } from '../crypto.js';
 import { HttpError, readJson, send } from '../http.js';
+import { JOB } from '../alerts-job.js';
+import { jobStatus } from '../job-runs.js';
 import { context, open } from '../sealed.js';
 import { matchingStep, normaliseRecoveryCode } from '../totp.js';
 import { ownPerson } from './people.js';
@@ -33,7 +35,7 @@ export async function currentUser(pool, request) {
   return rows[0] ?? null;
 }
 
-export function authRoutes({ pool, fileKey, environment = 'production', secureCookies, requireTotp = false, clientAddress = (request) => request.socket.remoteAddress ?? 'unknown' }) {
+export function authRoutes({ pool, fileKey, environment = 'production', alertsExpected = false, secureCookies, requireTotp = false, clientAddress = (request) => request.socket.remoteAddress ?? 'unknown' }) {
   // Checked for unknown users too, so the answer takes as long either way.
   const decoy = hashPassword(newToken());
 
@@ -129,7 +131,9 @@ export function authRoutes({ pool, fileKey, environment = 'production', secureCo
     ({ username, theme, defaultPersonId, warnDays, maxMonths, environment });
 
   async function me({ response, user }) {
-    send(response, 200, account(user));
+    // Said to the person it concerns, in the app they look at, only when mail is expected at all.
+    const alerts = alertsExpected ? await jobStatus(pool, JOB) : null;
+    send(response, 200, { ...account(user), ...(alerts && { alertsLate: alerts.late }) });
   }
 
   // Each field is changed only when it is sent.

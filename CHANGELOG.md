@@ -47,6 +47,12 @@ Open work is listed in [TODO.md](TODO.md).
   seconds.
 - A "busy" message (503) appears when another file is being read. Try again in a moment.
 - A "took too long" message (422) appears when a PDF takes more than 20 seconds to read.
+- A red banner, in Portuguese or English, appears for everyone signed in when the alert mail has
+  not succeeded for 36 hours, so a stopped schedule is noticed. It shows only when alerts are
+  expected, that is, when `GOTA_ALERT_TO` is set.
+- `npm run alerts -- --all` mails every address in `GOTA_ALERT_TO`, and
+  `npm run alerts -- --status` exits with 1 when the mail is late, for a monitor to check. The
+  mail itself is unchanged.
 
 ## 2026-12-15
 
