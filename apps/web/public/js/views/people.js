@@ -37,8 +37,8 @@ export function peopleView({ people, reload, defaultPersonId, setDefaultPerson }
   const rows = people.map((person) =>
     h('tr', {},
       h('td', {}, person.name, person.id === defaultPersonId && h('span', { class: 'badge' }, t('defaultPerson'))),
-      h('td', {}, person.birthDate ? formatDate(person.birthDate) : ''),
-      h('td', {}, person.beneficiaryNumber ?? ''),
+      h('td', { 'data-label': t('birthDate') }, person.birthDate ? formatDate(person.birthDate) : ''),
+      h('td', { 'data-label': t('beneficiary') }, person.beneficiaryNumber ?? ''),
       h('td', {},
         h('div', { class: 'row' },
           h('button', { onclick: () => edit(person) }, t('edit')),
@@ -61,7 +61,7 @@ export function peopleView({ people, reload, defaultPersonId, setDefaultPerson }
     h('h1', {}, t('people')),
     people.length > 0 &&
       h('div', { class: 'sheet panel' },
-        h('table', {},
+        h('table', { class: 'cards' },
           h('thead', {}, h('tr', {}, h('th', {}, t('name')), h('th', {}, t('birthDate')), h('th', {}, t('beneficiary')), h('th', {}))),
           h('tbody', {}, rows),
         ),

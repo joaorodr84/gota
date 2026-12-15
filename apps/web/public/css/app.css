@@ -164,3 +164,29 @@ ul.lines li > div:first-child { flex: 1 1 16rem; }
   td.value { white-space: normal; }
   table.comparison { font-size: .875rem; }
 }
+
+/*
+ * On a phone each menu is one row that swipes, and tables marked `cards` stack: one block per
+ * row, each cell naming itself from data-label, so no button is ever off the side of the screen.
+ */
+@media (max-width: 40rem) {
+  .logo { order: 1; }
+  header select { order: 2; margin-left: auto; }
+  .top-inner > nav { order: 3; flex-basis: 100%; }
+  nav { flex-wrap: nowrap; overflow-x: auto; scrollbar-width: none; }
+  nav a { padding: .7rem .6rem; white-space: nowrap; }
+  input, select { min-height: 2.75rem; }
+  input[type='checkbox'] { min-height: 0; width: 1.25rem; height: 1.25rem; }
+  label.inline { min-height: 2.75rem; }
+  button, .button { min-height: 2.75rem; }
+  .test-name, .flag button { min-height: 0; }
+  .panel { padding: 1rem; }
+  table.cards, table.cards tbody, table.cards tr, table.cards td { display: block; width: 100%; }
+  table.cards thead { display: none; }
+  table.cards tr { padding: .6rem .75rem; border-bottom: 1px solid var(--line); }
+  table.cards tr:last-child { border-bottom: 0; }
+  table.cards td { border: 0; padding: .15rem 0; }
+  table.cards td[data-label]:not(:empty)::before { content: attr(data-label) ': '; color: var(--muted); font-weight: 400; }
+  table.cards td .row { margin-top: .35rem; }
+  table.medication { min-width: 34rem; font-size: .875rem; }
+}

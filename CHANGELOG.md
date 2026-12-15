@@ -27,6 +27,7 @@ Open work is listed in [TODO.md](TODO.md).
 - A request for a new prescription is written for each doctor.
 - The medication in use can be downloaded as a one-page table in Portuguese.
 - The medication spreadsheet can be imported, after checking what was read.
+- Every screen works on a phone-sized display.
 
 ## 2026-12-15
 

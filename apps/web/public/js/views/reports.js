@@ -10,7 +10,7 @@ export async function reportsView({ person, reload }) {
     h('tr', {},
       h('td', {}, formatDate(report.collectedOn)),
       h('td', {}, LABS[report.lab]),
-      h('td', {}, report.requestedBy ?? ''),
+      h('td', { 'data-label': t('doctor') }, report.requestedBy ?? ''),
       h('td', {}, report.fileName, report.imported && h('div', { class: 'muted' }, t(report.earlier ? 'earlierValues' : 'imported')), report.notes.map((note) => h('div', { class: 'muted' }, note))),
       h('td', {},
         h('div', { class: 'row' },
@@ -33,7 +33,7 @@ export async function reportsView({ person, reload }) {
     h('p', { class: 'muted' }, person.name),
     reports.length === 0
       ? h('p', {}, t('noResults'))
-      : h('div', { class: 'sheet' }, h('table', {},
+      : h('div', { class: 'sheet' }, h('table', { class: 'cards' },
           h('thead', {}, h('tr', {}, ['date', 'lab', 'doctor', 'file'].map((key) => h('th', {}, t(key))), h('th', {}))),
           h('tbody', {}, rows),
         )),

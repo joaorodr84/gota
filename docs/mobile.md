@@ -28,3 +28,10 @@ Today it runs on one computer, with the database beside it. A phone needs to rea
    have extra rules for health data.
 
 Recommendation: do 1 now, decide where the server runs before 2, and leave 3 until 2 falls short.
+
+## Done: every screen on a phone (GOTA-55)
+
+Checked at 375 px wide. Each menu is one row that swipes; tables stack into one block per row;
+buttons and fields are at least 44 px high. The medication table and the report comparison keep
+their columns and scroll or wrap, because their shape is the point. Still to come is reaching the
+server from the phone at all (GOTA-56).

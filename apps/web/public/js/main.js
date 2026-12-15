@@ -95,6 +95,8 @@ async function render() {
     ),
     h('main', {}, content),
   );
+  // On a phone the menus swipe: the page being shown is brought into view.
+  for (const link of root.querySelectorAll('nav a[aria-current]')) link.scrollIntoView({ block: 'nearest', inline: 'center' });
 }
 
 async function start() {

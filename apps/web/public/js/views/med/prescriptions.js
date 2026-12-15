@@ -140,7 +140,7 @@ function card(prescription, { redraw, data }, edit) {
   return h('section', { class: 'panel' },
     h('h2', {}, `${formatDate(prescription.issuedOn)} · ${prescription.doctor || t('noDoctor')}`),
     h('p', { class: 'muted' }, `${t('prescriptionNumber')}: ${prescription.number || '—'}`),
-    h('div', { class: 'sheet' }, h('table', {},
+    h('div', { class: 'sheet' }, h('table', { class: 'cards' },
       h('thead', {}, h('tr', {}, h('th', {}, t('medicine')), h('th', {}, t('packagesLeft')), h('th', {}, t('validUntil')))),
       h('tbody', {}, prescription.items.map((item) =>
         h('tr', {},
@@ -148,8 +148,8 @@ function card(prescription, { redraw, data }, edit) {
             medicineOf(item)
               ? h('div', { class: 'muted' }, t('linkedTo', { name: title(medicineOf(item)) }))
               : h('button', { onclick: () => addFromItem(prescription.id, item) }, t('addAsMedicine'))),
-          h('td', {}, `${packagesLeft(data.visits, prescription.id, item)} / ${item.packages}`),
-          h('td', {}, formatDate(item.validUntil),
+          h('td', { 'data-label': t('packagesLeft') }, `${packagesLeft(data.visits, prescription.id, item)} / ${item.packages}`),
+          h('td', { 'data-label': t('validUntil') }, formatDate(item.validUntil),
             isExpired(item, localToday()) && h('span', { class: 'flag' },
               packagesLeft(data.visits, prescription.id, item) > 0 ? t('expiredLost') : t('expired'))),
         ),
