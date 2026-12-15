@@ -104,9 +104,19 @@ Open work is listed in [TODO.md](TODO.md).
   `.env`; an older `.env` must have it added by hand. See `docs/backup.md`.
   Sending the file off the host, keeping old backups and scheduling are not
   included yet.
+- Staging is a separate deployment with its own host, database and keys, holding
+  invented data only, where `develop` is tried before `main`.
+- When the server runs as staging (`GOTA_ENVIRONMENT=staging`), every screen
+  shows a red banner saying so, in Portuguese and English.
+- `npm run seed:staging` fills a staging database with invented people and
+  reports.
+- A server refuses to start on a database claimed by another environment, and a
+  backup made in one environment is refused by another.
 
 ### Changed
 
+- The account response (`/api/me`) now includes the environment the server runs
+  as.
 - The reference selector on the results page, formerly labelled "Compare with",
   is now "Reference limits", so it isn't mistaken for comparing reports.
 - The language choice moved from the Account page to the Settings page, and is

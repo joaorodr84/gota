@@ -33,7 +33,7 @@ export async function currentUser(pool, request) {
   return rows[0] ?? null;
 }
 
-export function authRoutes({ pool, fileKey, secureCookies, requireTotp = false, clientAddress = (request) => request.socket.remoteAddress ?? 'unknown' }) {
+export function authRoutes({ pool, fileKey, environment = 'production', secureCookies, requireTotp = false, clientAddress = (request) => request.socket.remoteAddress ?? 'unknown' }) {
   // Checked for unknown users too, so the answer takes as long either way.
   const decoy = hashPassword(newToken());
 
@@ -126,7 +126,7 @@ export function authRoutes({ pool, fileKey, secureCookies, requireTotp = false, 
   }
 
   const account = ({ username, theme, defaultPersonId, warnDays, maxMonths }) =>
-    ({ username, theme, defaultPersonId, warnDays, maxMonths });
+    ({ username, theme, defaultPersonId, warnDays, maxMonths, environment });
 
   async function me({ response, user }) {
     send(response, 200, account(user));

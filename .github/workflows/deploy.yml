@@ -1,12 +1,15 @@
-# Deploys main to a host that runs docker-compose.prod.yml, after CI has passed on that push.
-# It does nothing until the repository variable GOTA_DEPLOY_HOST is set, so merging this file
-# changes nothing. On a platform that deploys from main by itself, leave the variable unset and use
+# Deploys to a host that runs docker-compose.prod.yml, after CI has passed on that push: main to
+# production, develop to staging (a separate host, database and key, invented data only:
+# docs/staging.md). Each job does nothing until its own host variable is set (GOTA_DEPLOY_HOST,
+# GOTA_STAGING_HOST), so merging this file changes nothing. On a platform that deploys from main by itself, leave the variable unset and use
 # the platform's own deploy (docs/deploy.md); this job is the VPS path.
 #
 # What it needs, all set by the owner in the repository settings:
 #   variables: GOTA_DEPLOY_HOST, GOTA_DEPLOY_USER, GOTA_DEPLOY_PATH (the checkout on the host),
 #              GOTA_DEPLOY_HOSTKEY (the host's line for known_hosts: it is pinned, never scanned)
 #   secret:    GOTA_DEPLOY_KEY (a private key that may only run on that host, as that user)
+# Staging has its own set of the same names, GOTA_STAGING_HOST, _USER, _PATH, _HOSTKEY and the
+# secret GOTA_STAGING_KEY. The two keys are never the same: staging is the less guarded of the two.
 # The host needs the repository checked out at that path, with prod.env beside it (docs/secrets.md).
 name: Deploy
 
@@ -14,7 +17,7 @@ on:
   workflow_run:
     workflows: [CI]
     types: [completed]
-    branches: [main]
+    branches: [main, develop]
 
 permissions:
   contents: read
@@ -28,7 +31,7 @@ jobs:
   deploy:
     name: Deploy main
     runs-on: ubuntu-24.04
-    if: github.event.workflow_run.conclusion == 'success' && vars.GOTA_DEPLOY_HOST != ''
+    if: github.event.workflow_run.head_branch == 'main' && github.event.workflow_run.conclusion == 'success' && vars.GOTA_DEPLOY_HOST != ''
     environment: production
     steps:
       - name: Connect
@@ -45,3 +48,24 @@ jobs:
           ssh -i ~/.ssh/id_deploy -o IdentitiesOnly=yes -o StrictHostKeyChecking=yes \
             "${{ vars.GOTA_DEPLOY_USER }}@${{ vars.GOTA_DEPLOY_HOST }}" \
             "cd '${{ vars.GOTA_DEPLOY_PATH }}' && git fetch --quiet origin && git checkout --quiet --detach ${{ github.event.workflow_run.head_sha }} && node scripts/deploy.mjs"
+
+  staging:
+    name: Deploy develop to staging
+    runs-on: ubuntu-24.04
+    if: github.event.workflow_run.head_branch == 'develop' && github.event.workflow_run.conclusion == 'success' && vars.GOTA_STAGING_HOST != ''
+    environment: staging
+    steps:
+      - name: Connect
+        run: |
+          install -m 700 -d ~/.ssh
+          echo "${{ vars.GOTA_STAGING_HOST }} ${{ vars.GOTA_STAGING_HOSTKEY }}" > ~/.ssh/known_hosts
+          install -m 600 /dev/null ~/.ssh/id_deploy
+          printf '%s\n' "$KEY" > ~/.ssh/id_deploy
+        env:
+          KEY: ${{ secrets.GOTA_STAGING_KEY }}
+      - name: Deploy the commit CI just passed
+        # --skip-backup: staging holds invented data and has no backup storage to send to.
+        run: |
+          ssh -i ~/.ssh/id_deploy -o IdentitiesOnly=yes -o StrictHostKeyChecking=yes \
+            "${{ vars.GOTA_STAGING_USER }}@${{ vars.GOTA_STAGING_HOST }}" \
+            "cd '${{ vars.GOTA_STAGING_PATH }}' && git fetch --quiet origin && git checkout --quiet --detach ${{ github.event.workflow_run.head_sha }} && GOTA_ENV_FILE=staging.env node scripts/deploy.mjs --skip-backup"

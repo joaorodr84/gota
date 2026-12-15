@@ -7,6 +7,7 @@
   "scripts": {
     "setup": "node scripts/setup.mjs",
     "user": "node --env-file=.env apps/server/bin/user.js",
+    "seed:staging": "node --env-file=.env apps/server/bin/seed-staging.js",
     "release": "node scripts/release.mjs",
     "backup": "node --env-file=.env apps/server/bin/backup.js",
     "backup:send": "node --env-file=.env apps/server/bin/offsite.js send",

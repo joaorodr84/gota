@@ -246,3 +246,6 @@ tr.is-compared td { background: var(--band); }
   tr, .chart { break-inside: avoid; }
   body { font-size: .8rem; -webkit-print-color-adjust: exact; print-color-adjust: exact; }
 }
+
+/* Staging only: loud on purpose, so invented data is never taken for the real thing. */
+.environment-banner { margin: 0; padding: 0.4rem 1rem; background: #b3261e; color: #fff; font-weight: 600; text-align: center; }

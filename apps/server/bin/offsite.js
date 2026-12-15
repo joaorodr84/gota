@@ -30,14 +30,14 @@ try {
       try {
         await migrate(pool);
         const keepDays = Number(process.env.GOTA_BACKUP_KEEP_DAYS ?? 30);
-        const result = await sendBackup({ pool, key, destination, keepDays });
+        const result = await sendBackup({ pool, key, destination, keepDays, environment: config.environment });
         console.log(`Sent ${result.name} (${(result.size / 1024).toFixed(0)} KB) to ${destination.description}.`);
         console.log(`Kept ${result.kept}; removed ${result.removed.length} older than ${keepDays} days.`);
       } finally {
         await pool.end();
       }
     } else {
-      const result = await checkNewest({ destination, databaseUrl: config.databaseUrl, key, fileKey: config.fileKey });
+      const result = await checkNewest({ destination, databaseUrl: config.databaseUrl, key, fileKey: config.fileKey, environment: config.environment });
       console.log(`Restored ${result.name} into a scratch schema:`);
       show(result.counts);
       console.log('Sealed values opened with GOTA_FILE_KEY:');

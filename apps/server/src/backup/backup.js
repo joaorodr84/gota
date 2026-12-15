@@ -10,8 +10,8 @@ import { dumpLines, restoreLines } from './dump.js';
 import { decryptFrom, encryptTo } from './format.js';
 
 /** Writes an encrypted backup of the database to `path`. */
-export async function backupToFile(pool, key, path) {
-  await pipeline(Readable.from(dumpLines(pool)), createGzip(), encryptTo(key), createWriteStream(path, { mode: 0o600 }));
+export async function backupToFile(pool, key, path, { environment = 'production' } = {}) {
+  await pipeline(Readable.from(dumpLines(pool, { environment })), createGzip(), encryptTo(key), createWriteStream(path, { mode: 0o600 }));
 }
 
 /** Parsed lines of a backup, from any readable of the encrypted bytes. Throws if it cannot be opened. */
@@ -39,11 +39,11 @@ export async function* readBackup(source, key) {
  * Restores a backup file into `pool`'s database, which must be empty. Applies the migrations first,
  * so the schema is whatever this version of Gota defines. Returns the row count of every table.
  */
-export async function restoreFromFile(pool, key, path) {
+export async function restoreFromFile(pool, key, path, { environment = 'production' } = {}) {
   await migrate(pool);
   const source = createReadStream(path);
   try {
-    return await restoreLines(pool, readBackup(source, key));
+    return await restoreLines(pool, readBackup(source, key), { environment });
   } finally {
     source.destroy();
   }
@@ -54,7 +54,7 @@ export async function restoreFromFile(pool, key, path) {
  * schema of the same database, checks every row count against the file's own, opens every sealed
  * value with the file key, and drops the scratch schema. Returns the counts and what was opened.
  */
-export async function verifyBackupFile(databaseUrl, backupKey, fileKey, path) {
+export async function verifyBackupFile(databaseUrl, backupKey, fileKey, path, { environment = 'production' } = {}) {
   const schema = `gota_restore_check_${randomBytes(4).toString('hex')}`;
   const admin = createPool(databaseUrl);
   let scratch;
@@ -63,7 +63,7 @@ export async function verifyBackupFile(databaseUrl, backupKey, fileKey, path) {
     const url = new URL(databaseUrl);
     url.searchParams.set('options', `-c search_path=${schema}`);
     scratch = createPool(url.toString());
-    const counts = await restoreFromFile(scratch, backupKey, path);
+    const counts = await restoreFromFile(scratch, backupKey, path, { environment });
     return { counts, sealed: await verifyAll(scratch, fileKey) };
   } finally {
     await scratch?.end();

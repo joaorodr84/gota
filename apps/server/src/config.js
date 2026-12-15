@@ -1,3 +1,5 @@
+import { environmentFrom } from './environment.js';
+
 export function loadConfig(env = process.env) {
   const missing = ['DATABASE_URL', 'GOTA_FILE_KEY'].filter((name) => !env[name]);
   if (missing.length > 0) throw new Error(`Missing ${missing.join(' and ')}. Run "npm run setup" first.`);
@@ -11,6 +13,8 @@ export function loadConfig(env = process.env) {
     host,
     allowedHosts: env.GOTA_ALLOWED_HOSTS?.split(',').map((h) => h.trim()) ?? [`localhost:${port}`, `127.0.0.1:${port}`],
     secureCookies: env.GOTA_SECURE_COOKIES === '1',
+    // development, staging or production. Staging holds invented data only (docs/staging.md).
+    environment: environmentFrom(env),
     // Every account needs a second factor to sign in. Off on a laptop, on in docker-compose.prod.yml.
     requireTotp: env.GOTA_REQUIRE_TOTP === '1',
     // Where X-Forwarded-For may be believed from. Empty (the default) means nowhere.

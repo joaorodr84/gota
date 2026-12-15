@@ -34,7 +34,8 @@ export function deploy({
   now = () => new Date().toISOString(),
   say = console.log,
 } = {}) {
-  const compose = ['compose', '-f', 'docker-compose.prod.yml', '--env-file', 'prod.env'];
+  // Staging runs the same file with its own variables (docs/staging.md): GOTA_ENV_FILE=staging.env.
+  const compose = ['compose', '-f', 'docker-compose.prod.yml', '--env-file', process.env.GOTA_ENV_FILE ?? 'prod.env'];
   const withImage = (image) => ({ env: { GOTA_IMAGE: image } });
   const must = (result, what) => {
     if (result.status !== 0) throw new Error(what);

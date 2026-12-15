@@ -105,7 +105,14 @@ test('nobody can register: no route makes a user, and only the command line does
       inserting.push(entry);
     }
   }
-  assert.deepEqual(inserting, []);
+  // The staging seed makes two invented accounts, from the command line only: nothing the server
+  // loads may import it.
+  assert.deepEqual(inserting, ['staging-seed.js']);
+  for (const entry of await readdir(new URL('../src/', import.meta.url), { recursive: true })) {
+    if (entry.endsWith('.js') && entry !== 'staging-seed.js') {
+      assert.doesNotMatch(await readFile(new URL(`../src/${entry}`, import.meta.url), 'utf8'), /staging-seed/, `${entry} must not load the seed`);
+    }
+  }
   assert.match(await readFile(new URL('../bin/user.js', import.meta.url), 'utf8'), /insert into app_user/);
 });
 

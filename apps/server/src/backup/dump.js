@@ -12,7 +12,8 @@ import { transaction } from '../db.js';
 
 // Sessions and sign-in locks are not data worth keeping: restoring a session would sign someone
 // in from a stolen backup, and a lock is only meaningful for the quarter hour it lasts.
-const LEFT_OUT = new Set(['schema_migration', 'session', 'login_failure']);
+// "instance" says which environment owns the database; a restore must not carry it across.
+const LEFT_OUT = new Set(['schema_migration', 'session', 'login_failure', 'instance']);
 const BATCH = 20;
 
 export async function describeTables(db) {
@@ -82,12 +83,12 @@ export async function migrationNames(db) {
 }
 
 /** Yields the backup as strings, one JSON line each. */
-export async function* dumpLines(pool) {
+export async function* dumpLines(pool, { environment = 'production' } = {}) {
   const db = await pool.connect();
   try {
     await db.query('begin isolation level repeatable read read only');
     const tables = await describeTables(db);
-    yield line({ t: 'header', format: 1, createdAt: new Date().toISOString(), migrations: await migrationNames(db), tables: tables.map((t) => t.name) });
+    yield line({ t: 'header', format: 1, environment, createdAt: new Date().toISOString(), migrations: await migrationNames(db), tables: tables.map((t) => t.name) });
     const counts = {};
     for (const table of tables) {
       // Aliased by position: three encode() calls would all be called "encode" and collapse into one value.
@@ -125,7 +126,7 @@ export async function countRows(db) {
  * Loads a backup into an empty, migrated database, all or nothing. `lines` is an async iterable of
  * parsed objects. Refuses to touch a database that already holds rows: a restore never merges.
  */
-export function restoreLines(pool, lines) {
+export function restoreLines(pool, lines, { environment = 'production' } = {}) {
   return transaction(pool, async (db) => {
     const tables = new Map((await describeTables(db)).map((t) => [t.name, t]));
     const have = new Set(await migrationNames(db));
@@ -139,6 +140,10 @@ export function restoreLines(pool, lines) {
     for await (const entry of lines) {
       if (entry.t === 'header') {
         if (entry.format !== 1) throw new Error(`Unknown backup format ${entry.format}.`);
+        // No override, on purpose: the one thing that must never happen is real data in staging.
+        if ((entry.environment ?? 'production') !== environment) {
+          throw new Error(`This backup comes from ${entry.environment ?? 'production'} and this is ${environment}. A restore only goes back into the environment it came from.`);
+        }
         const missing = entry.migrations.filter((name) => !have.has(name));
         if (missing.length > 0) throw new Error(`This backup is from a newer Gota (${missing.join(', ')}). Update first.`);
       } else if (entry.t === 'rows') {

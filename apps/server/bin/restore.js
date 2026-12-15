@@ -5,6 +5,7 @@ import { restoreFromFile, verifyBackupFile } from '../src/backup/backup.js';
 import { backupKeyFrom } from '../src/backup/format.js';
 import { loadConfig } from '../src/config.js';
 import { createPool } from '../src/db.js';
+import { claimInstance } from '../src/environment.js';
 
 const args = process.argv.slice(2);
 const verify = args.includes('--verify');
@@ -19,7 +20,7 @@ try {
   const config = loadConfig();
   const key = backupKeyFrom(process.env.GOTA_BACKUP_KEY, config.fileKey);
   if (verify) {
-    const { counts, sealed } = await verifyBackupFile(config.databaseUrl, key, config.fileKey, path);
+    const { counts, sealed } = await verifyBackupFile(config.databaseUrl, key, config.fileKey, path, { environment: config.environment });
     show(counts);
     console.log('Sealed values opened with GOTA_FILE_KEY:');
     show(sealed);
@@ -27,7 +28,8 @@ try {
   } else {
     const pool = createPool(config.databaseUrl);
     try {
-      show(await restoreFromFile(pool, key, path));
+      await claimInstance(pool, config.environment);
+      show(await restoreFromFile(pool, key, path, { environment: config.environment }));
     } finally {
       await pool.end();
     }

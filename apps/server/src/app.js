@@ -18,8 +18,8 @@ const SECURITY_HEADERS = {
 // Longer than a healthy query takes, shorter than a platform waits before it gives up on a check.
 const HEALTH_TIMEOUT_MS = 2000;
 
-export async function createApp({ pool, fileKey, allowedHosts, secureCookies = false, requireTotp = false, trustedProxies = [], log = console.error }) {
-  const options = { pool, fileKey, secureCookies, requireTotp, clientAddress: clientAddressReader(trustedProxies) };
+export async function createApp({ pool, fileKey, allowedHosts, secureCookies = false, requireTotp = false, environment = 'production', trustedProxies = [], log = console.error }) {
+  const options = { pool, fileKey, secureCookies, requireTotp, environment, clientAddress: clientAddressReader(trustedProxies) };
   const routes = [...authRoutes(options), ...peopleRoutes(options), ...reportRoutes(options), ...medicationRoutes(options)].map(
     ([method, pattern, handler, flags = {}]) => ({
       method,

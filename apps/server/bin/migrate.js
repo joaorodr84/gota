@@ -4,9 +4,12 @@
 // which is a no-op after this ran. Applied files are never edited (apps/server/src/db.js).
 import { loadConfig } from '../src/config.js';
 import { createPool, migrate } from '../src/db.js';
+import { claimInstance } from '../src/environment.js';
 
-const pool = createPool(loadConfig().databaseUrl);
+const config = loadConfig();
+const pool = createPool(config.databaseUrl);
 try {
+  await claimInstance(pool, config.environment);
   const before = await pool.query('select name from schema_migration').then((r) => new Set(r.rows.map((x) => x.name)), () => new Set());
   await migrate(pool);
   const after = (await pool.query('select name from schema_migration order by name')).rows.map((r) => r.name);

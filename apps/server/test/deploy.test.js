@@ -132,8 +132,14 @@ test('what counts as a migration that cannot be undone', () => {
 test('the deploy workflow does nothing until a host is configured, and deploys the commit CI passed', async () => {
   const { readFile } = await import('node:fs/promises');
   const workflow = (await readFile(new URL('../../../.github/workflows/deploy.yml', import.meta.url), 'utf8')).replace(/\r\n/g, '\n');
-  assert.match(workflow, /workflow_run:\n    workflows: \[CI\]\n    types: \[completed\]\n    branches: \[main\]/);
-  assert.match(workflow, /if: github\.event\.workflow_run\.conclusion == 'success' && vars\.GOTA_DEPLOY_HOST != ''/);
+  assert.match(workflow, /workflow_run:\n    workflows: \[CI\]\n    types: \[completed\]\n    branches: \[main, develop\]/);
+  assert.match(workflow, /if: github\.event\.workflow_run\.head_branch == 'main' && github\.event\.workflow_run\.conclusion == 'success' && vars\.GOTA_DEPLOY_HOST != ''/);
+  // Staging: develop only, its own host, its own key, never the production one.
+  const staging = workflow.slice(workflow.indexOf('\n  staging:'));
+  assert.match(staging, /head_branch == 'develop'.*vars\.GOTA_STAGING_HOST != ''/);
+  assert.match(staging, /secrets\.GOTA_STAGING_KEY/);
+  assert.doesNotMatch(staging, /GOTA_DEPLOY_/);
+  assert.match(staging, /GOTA_ENV_FILE=staging\.env node scripts\/deploy\.mjs --skip-backup/);
   assert.match(workflow, /--detach \$\{\{ github\.event\.workflow_run\.head_sha \}\}/);
   assert.match(workflow, /StrictHostKeyChecking=yes/);
   assert.doesNotMatch(workflow, /ssh-keyscan/);

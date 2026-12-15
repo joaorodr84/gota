@@ -54,6 +54,8 @@ services:
       HOST: 0.0.0.0
       GOTA_ALLOWED_HOSTS: ${GOTA_DOMAIN:?set GOTA_DOMAIN in prod.env}
       GOTA_SECURE_COOKIES: "1"
+      # development, staging or production: a database belongs to the first one that starts on it.
+      GOTA_ENVIRONMENT: ${GOTA_ENVIRONMENT:-production}
       # A user without two-factor sign-in cannot sign in. Add one with: npm run user -- totp <name>
       GOTA_REQUIRE_TOTP: "1"
       # X-Forwarded-For is believed only from the proxy, whose address is fixed by the subnet below.
@@ -74,9 +76,10 @@ services:
     environment:
       GOTA_DOMAIN: ${GOTA_DOMAIN:?set GOTA_DOMAIN in prod.env}
     ports:
-      - "80:80"
-      - "443:443"
-      - "443:443/udp"
+      # The host's side can be changed so a staging copy can share a machine with another stack.
+      - "${GOTA_HTTP_PORT:-80}:80"
+      - "${GOTA_HTTPS_PORT:-443}:443"
+      - "${GOTA_HTTPS_PORT:-443}:443/udp"
     networks: [frontend]
     depends_on:
       server:

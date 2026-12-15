@@ -16,12 +16,12 @@ export function expired(names, now, keepDays) {
 }
 
 /** Makes a backup, sends it, checks it is there at the same size, then prunes. Returns a summary. */
-export async function sendBackup({ pool, key, destination, keepDays = 30, now = new Date() }) {
+export async function sendBackup({ pool, key, destination, keepDays = 30, now = new Date(), environment = 'production' }) {
   const folder = await mkdtemp(join(tmpdir(), 'gota-offsite-'));
   const path = join(folder, 'backup');
   try {
     const name = nameFor(now);
-    await backupToFile(pool, key, path);
+    await backupToFile(pool, key, path, { environment });
     await destination.put(name, path);
     const { size } = await stat(path);
     const listed = await destination.list();
@@ -53,14 +53,14 @@ export async function status({ destination, maxAgeHours = 36, now = new Date() }
 }
 
 /** The monthly drill: fetches the newest backup and restores it into a scratch schema, checking counts. */
-export async function checkNewest({ destination, databaseUrl, key, fileKey }) {
+export async function checkNewest({ destination, databaseUrl, key, fileKey, environment = 'production' }) {
   const latest = await newest(destination);
   if (!latest) throw new Error('There is no backup in the storage to check.');
   const folder = await mkdtemp(join(tmpdir(), 'gota-check-'));
   try {
     const path = join(folder, 'backup');
     await destination.get(latest.name, path);
-    return { name: latest.name, ...(await verifyBackupFile(databaseUrl, key, fileKey, path)) };
+    return { name: latest.name, ...(await verifyBackupFile(databaseUrl, key, fileKey, path, { environment })) };
   } finally {
     await rm(folder, { recursive: true, force: true });
   }

@@ -16,7 +16,7 @@ try {
   const key = backupKeyFrom(process.env.GOTA_BACKUP_KEY, config.fileKey);
   await migrate(pool);
   await mkdir(dirname(path), { recursive: true });
-  await backupToFile(pool, key, path);
+  await backupToFile(pool, key, path, { environment: config.environment });
   console.log(`Backup written to ${path} (${((await stat(path)).size / 1024).toFixed(0)} KB).
 It holds nothing readable without GOTA_BACKUP_KEY, and its sealed values need GOTA_FILE_KEY as well.
 Check that it can be restored: npm run restore -- --verify ${path}`);

@@ -24,7 +24,6 @@ Every item has a `[P1]`–`[P4]` tag, assigned when it is added. **P1** do next 
 
 Gota will be hosted. Order, risks and open questions: [docs/hosting-plan.md](docs/hosting-plan.md). Nothing is deployed until the P1 items are done and GOTA-87 has passed.
 
-- **GOTA-80 · [P2]** A second, separate deployment with its own database and its own key, with invented people and reports only, used to try each release before `main`. Never restore a production backup into it.
 - **GOTA-81 · [P2]** Server logs with a request id, status and timing and no names, results, medicine names or file names. An uptime check on `/health` and an alert to the owner by email or phone, and one for a failed backup. Decide first whether any third-party error tracker may be used: it would receive data from a health app, so the default is no.
 - **GOTA-82 · [P2]** `npm run alerts` needs a schedule on the host (a timer or a small container) and mail settings. Say which, make a missed run visible, and keep alert content within what [docs/alerts.md](docs/alerts.md) already allows.
 - **GOTA-83 · [P2]** A user can download everything they own in one file, and delete their account with every person, report, PDF, medicine and prescription under it, after confirming. Deleted data leaves the next backup within a stated number of days. Tests prove nothing is left, and that no other user's data is touched.
