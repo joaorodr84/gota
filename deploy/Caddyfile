@@ -1,5 +1,22 @@
-# Caddy asks for and renews the HTTPS certificate for this name by itself, and sends plain HTTP
-# to HTTPS. Headers and the proxy trust rules are added by GOTA-72.
+# Caddy asks for and renews the HTTPS certificate for this name by itself, and answers plain HTTP
+# on port 80 with a redirect to HTTPS. Only this name is served: any other Host gets no
+# certificate, and the server refuses it too (GOTA_ALLOWED_HOSTS).
 {$GOTA_DOMAIN} {
+	header {
+		# One year. No includeSubDomains and no preload: both bind other names on this domain, and
+		# preload cannot be taken back.
+		Strict-Transport-Security "max-age=31536000"
+		-Server
+	}
+
+	# The server sends the Content-Security-Policy, X-Content-Type-Options and Referrer-Policy
+	# itself on every response (apps/server/src/app.js, tested). They are not repeated here: two
+	# copies of one header would have to be kept equal by hand, and nothing here could be run to
+	# see which one wins.
+
+	# No trusted_proxies is set on purpose. Caddy then throws away any X-Forwarded-For or
+	# X-Forwarded-Proto the visitor sent and writes its own from the real connection, so what the
+	# server later reads (GOTA-73) cannot be forged. The server does not read X-Forwarded-Proto at
+	# all: cookies are Secure because GOTA_SECURE_COOKIES=1, not because a header says so.
 	reverse_proxy server:6074
 }

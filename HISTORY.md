@@ -117,3 +117,5 @@ the image. It has not been built yet, because Docker is not installed on the dev
 (GOTA-69).
 
 The production compose file (`docker-compose.prod.yml`) ties the pieces together as a database, the server and a Caddy proxy, with only the proxy reachable from outside. Like the image, it has not been run yet (GOTA-71).
+
+The proxy's Caddyfile gets the certificate automatically, redirects HTTP to HTTPS, adds Strict-Transport-Security (one year, without `includeSubDomains` or `preload`) and removes the `Server` header. It does not repeat the three policy headers the Node server already sends. Caddy has not been run yet, so the file is only checked as text (GOTA-72).
