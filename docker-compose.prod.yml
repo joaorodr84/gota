@@ -1,0 +1,99 @@
+# Gota as it runs on a host: database, server and proxy. Read docs/hosting-plan.md first.
+#
+#   docker compose -f docker-compose.prod.yml --env-file prod.env up -d --build --wait
+#
+# prod.env is written by hand on the host (never committed, never in the image, mode 600; where it
+# lives and who holds a copy is GOTA-75) and holds:
+#   GOTA_DOMAIN        the public name, e.g. gota.example.org; also the only Host the server accepts
+#   POSTGRES_PASSWORD  hex only (openssl rand -hex 24): it is placed in a URL without escaping
+#   GOTA_FILE_KEY      64 hex characters. Losing it loses every PDF and all medication records.
+#
+# The development file, docker-compose.yml, publishes Postgres on 127.0.0.1 for the laptop. This
+# one publishes nothing but the proxy. On a platform that terminates HTTPS itself, the proxy
+# service is not used and the platform runs the server image (see "Decisions" in the plan).
+
+x-logging: &logging
+  # Without a limit the json-file driver grows until the disk is full. 5 x 10 MB per container.
+  # The server logs no names, results or file names (GOTA-81).
+  driver: json-file
+  options:
+    max-size: 10m
+    max-file: "5"
+
+services:
+  db:
+    image: postgres:17
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: gota
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?set POSTGRES_PASSWORD in prod.env}
+      POSTGRES_DB: gota
+    # No "ports:" on purpose: only the server, over the backend network, can reach the database.
+    networks: [backend]
+    volumes:
+      - gota-db:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD", "pg_isready", "-U", "gota"]
+      interval: 10s
+      timeout: 5s
+      retries: 6
+    logging: *logging
+
+  server:
+    build: .
+    restart: unless-stopped
+    environment:
+      DATABASE_URL: postgres://gota:${POSTGRES_PASSWORD:?set POSTGRES_PASSWORD in prod.env}@db:5432/gota
+      # From the host's environment each time the container starts; the image holds no key.
+      GOTA_FILE_KEY: ${GOTA_FILE_KEY:?set GOTA_FILE_KEY in prod.env}
+      # 0.0.0.0 is safe here only because no "ports:" publishes it: the proxy reaches it by name
+      # over the frontend network.
+      HOST: 0.0.0.0
+      GOTA_ALLOWED_HOSTS: ${GOTA_DOMAIN:?set GOTA_DOMAIN in prod.env}
+      GOTA_SECURE_COOKIES: "1"
+    # frontend for the proxy; backend for the database. Mail (GOTA-82) needs the frontend's way out.
+    networks: [frontend, backend]
+    depends_on:
+      db:
+        condition: service_healthy
+    # The check comes from the image (GOTA-69, GOTA-70).
+    security_opt: ["no-new-privileges:true"]
+    cap_drop: [ALL]
+    logging: *logging
+
+  proxy:
+    image: caddy:2
+    restart: unless-stopped
+    environment:
+      GOTA_DOMAIN: ${GOTA_DOMAIN:?set GOTA_DOMAIN in prod.env}
+    ports:
+      - "80:80"
+      - "443:443"
+      - "443:443/udp"
+    networks: [frontend]
+    depends_on:
+      server:
+        condition: service_healthy
+    volumes:
+      - ./deploy/Caddyfile:/etc/caddy/Caddyfile:ro
+      # The certificates. Losing them only means asking for new ones, but Let's Encrypt limits how
+      # often, so they are kept.
+      - caddy-data:/data
+      - caddy-config:/config
+    healthcheck:
+      test: ["CMD", "wget", "-q", "-O", "/dev/null", "http://127.0.0.1:2019/config/"]
+      interval: 30s
+      timeout: 5s
+      retries: 3
+    logging: *logging
+
+networks:
+  frontend:
+  backend:
+    # No route out of this network: the database can talk to the server and to nothing else.
+    internal: true
+
+volumes:
+  gota-db:
+  caddy-data:
+  caddy-config:

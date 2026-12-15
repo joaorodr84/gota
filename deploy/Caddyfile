@@ -1,0 +1,5 @@
+# Caddy asks for and renews the HTTPS certificate for this name by itself, and sends plain HTTP
+# to HTTPS. Headers and the proxy trust rules are added by GOTA-72.
+{$GOTA_DOMAIN} {
+	reverse_proxy server:6074
+}

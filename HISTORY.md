@@ -115,3 +115,5 @@ The server also has a container image recipe, a `Dockerfile` and `.dockerignore`
 non-root user with production dependencies only and keep every secret and all personal data out of
 the image. It has not been built yet, because Docker is not installed on the development machine
 (GOTA-69).
+
+The production compose file (`docker-compose.prod.yml`) ties the pieces together as a database, the server and a Caddy proxy, with only the proxy reachable from outside. Like the image, it has not been run yet (GOTA-71).

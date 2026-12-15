@@ -1,5 +1,6 @@
 # What must never be copied into the image: secrets and health data.
 .env*
+*.env
 data/
 user-data/
 reports/
