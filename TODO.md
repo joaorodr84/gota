@@ -24,7 +24,6 @@ Every item has a `[P1]`–`[P4]` tag, assigned when it is added. **P1** do next 
 
 Gota will be hosted. Order, risks and open questions: [docs/hosting-plan.md](docs/hosting-plan.md). Nothing is deployed until the P1 items are done and GOTA-87 has passed.
 
-- **GOTA-79 · [P2]** A push to `main` builds the image, runs the migrations, starts the new version and checks `/health`; if it fails, the old image stays. `npm run release` and the `VERSION` file name the tag that was deployed. Migrations that cannot be undone are called out in the commit body.
 - **GOTA-80 · [P2]** A second, separate deployment with its own database and its own key, with invented people and reports only, used to try each release before `main`. Never restore a production backup into it.
 - **GOTA-81 · [P2]** Server logs with a request id, status and timing and no names, results, medicine names or file names. An uptime check on `/health` and an alert to the owner by email or phone, and one for a failed backup. Decide first whether any third-party error tracker may be used: it would receive data from a health app, so the default is no.
 - **GOTA-82 · [P2]** `npm run alerts` needs a schedule on the host (a timer or a small container) and mail settings. Say which, make a missed run visible, and keep alert content within what [docs/alerts.md](docs/alerts.md) already allows.

@@ -41,6 +41,9 @@ services:
 
   server:
     build: .
+    # scripts/deploy.mjs builds and tags each version and starts it by name; rolling back is
+    # starting an earlier tag. Without it, the image built from this directory is used.
+    image: ${GOTA_IMAGE:-gota:local}
     restart: unless-stopped
     environment:
       DATABASE_URL: postgres://gota:${POSTGRES_PASSWORD:?set POSTGRES_PASSWORD in prod.env}@db:5432/gota

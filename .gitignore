@@ -14,3 +14,4 @@ dist/
 *.dump
 backups/
 *.gotabk
+deploy.log

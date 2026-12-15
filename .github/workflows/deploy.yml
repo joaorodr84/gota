@@ -1,0 +1,47 @@
+# Deploys main to a host that runs docker-compose.prod.yml, after CI has passed on that push.
+# It does nothing until the repository variable GOTA_DEPLOY_HOST is set, so merging this file
+# changes nothing. On a platform that deploys from main by itself, leave the variable unset and use
+# the platform's own deploy (docs/deploy.md); this job is the VPS path.
+#
+# What it needs, all set by the owner in the repository settings:
+#   variables: GOTA_DEPLOY_HOST, GOTA_DEPLOY_USER, GOTA_DEPLOY_PATH (the checkout on the host),
+#              GOTA_DEPLOY_HOSTKEY (the host's line for known_hosts: it is pinned, never scanned)
+#   secret:    GOTA_DEPLOY_KEY (a private key that may only run on that host, as that user)
+# The host needs the repository checked out at that path, with prod.env beside it (docs/secrets.md).
+name: Deploy
+
+on:
+  workflow_run:
+    workflows: [CI]
+    types: [completed]
+    branches: [main]
+
+permissions:
+  contents: read
+
+# Two deploys never run at once, and a second one waits instead of cancelling the first half way.
+concurrency:
+  group: deploy
+  cancel-in-progress: false
+
+jobs:
+  deploy:
+    name: Deploy main
+    runs-on: ubuntu-24.04
+    if: github.event.workflow_run.conclusion == 'success' && vars.GOTA_DEPLOY_HOST != ''
+    environment: production
+    steps:
+      - name: Connect
+        run: |
+          install -m 700 -d ~/.ssh
+          echo "${{ vars.GOTA_DEPLOY_HOST }} ${{ vars.GOTA_DEPLOY_HOSTKEY }}" > ~/.ssh/known_hosts
+          install -m 600 /dev/null ~/.ssh/id_deploy
+          printf '%s\n' "$KEY" > ~/.ssh/id_deploy
+        env:
+          KEY: ${{ secrets.GOTA_DEPLOY_KEY }}
+      - name: Deploy the commit CI just passed
+        # The exact commit, not "whatever main is now": a later push has its own run.
+        run: |
+          ssh -i ~/.ssh/id_deploy -o IdentitiesOnly=yes -o StrictHostKeyChecking=yes \
+            "${{ vars.GOTA_DEPLOY_USER }}@${{ vars.GOTA_DEPLOY_HOST }}" \
+            "cd '${{ vars.GOTA_DEPLOY_PATH }}' && git fetch --quiet origin && git checkout --quiet --detach ${{ github.event.workflow_run.head_sha }} && node scripts/deploy.mjs"
