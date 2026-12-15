@@ -350,3 +350,26 @@ test('a typed prescription is checked, saved once and edited without losing its 
   const other = await signIn('rui', 'another-long-password');
   assert.equal((await call(other, 'PATCH', `/api/prescriptions/${made.json.id}`, { body })).status, 404);
 });
+
+test('pharmacy visits cannot take more than was prescribed and leave with their prescription', { skip }, async () => {
+  const person = await newPerson(ana, 'Pessoa Visitante');
+  const prescription = await call(ana, 'POST', `/api/people/${person.id}/prescriptions`, {
+    body: { issuedOn: '2030-01-01', items: [{ description: 'Exemplamina 20 mg', packages: 3, collectedBefore: 1, validUntil: '2031-01-01' }] },
+  });
+  const [item] = (await medication(ana, person)).prescriptions[0].items;
+  const line = (packages) => ({ prescriptionId: prescription.json.id, itemId: item.id, packages });
+  const visit = (items, date = '2020-01-01') => call(ana, 'POST', `/api/people/${person.id}/visits`, { body: { date, items } });
+  assert.equal((await visit([line(3)])).status, 409);
+  assert.equal((await visit([line(1), line(2)])).status, 409);
+  assert.equal((await visit([line(1)], '2999-01-01')).status, 400);
+  const made = await visit([line(1)]);
+  assert.equal(made.status, 201);
+  assert.equal((await visit([line(2)])).status, 409);
+  // Correcting a visit does not count it twice.
+  const path = `/api/visits/${made.json.id}`;
+  assert.equal((await call(ana, 'PATCH', path, { body: { date: '2020-01-02', items: [line(2)] } })).status, 204);
+  const other = await signIn('rui', 'another-long-password');
+  assert.equal((await call(other, 'DELETE', path)).status, 404);
+  await call(ana, 'DELETE', `/api/prescriptions/${prescription.json.id}`);
+  assert.equal((await medication(ana, person)).visits.length, 0);
+});

@@ -136,7 +136,16 @@ export function medicationRoutes({ pool, fileKey }) {
 
   async function removePrescription({ response, user, params }) {
     const person = await ownRecord(user, 'prescription', params.id);
-    await change(user, person, (db, store) => store.remove(db, 'prescription', Number(params.id)));
+    const gone = Number(params.id);
+    await change(user, person, async (db, store) => {
+      // Its lines leave the visits too, and a visit with nothing else in it goes with them.
+      for (const { id, ...visit } of await store.list(db, 'visit')) {
+        const items = visit.items.filter((line) => line.prescriptionId !== gone);
+        if (items.length === visit.items.length) continue;
+        await (items.length === 0 ? store.remove(db, 'visit', id) : store.update(db, 'visit', id, { ...visit, items }));
+      }
+      await store.remove(db, 'prescription', gone);
+    });
     send(response, 204);
   }
 
@@ -229,7 +238,56 @@ export function medicationRoutes({ pool, fileKey }) {
     send(response, 204);
   }
 
+  /** No line may be collected more times than it was prescribed, counting the other visits. */
+  async function checkVisit(db, store, record, visitId = null) {
+    const prescriptions = await store.list(db, 'prescription');
+    const others = (await store.list(db, 'visit')).filter((v) => v.id !== visitId).flatMap((v) => v.items);
+    const wanted = new Map();
+    for (const line of record.items) {
+      const item = prescriptions.find((p) => p.id === line.prescriptionId)?.items.find((i) => i.id === line.itemId);
+      if (!item) throw new HttpError(400, 'bad_request');
+      const key = `${line.prescriptionId} ${line.itemId}`;
+      wanted.set(key, (wanted.get(key) ?? 0) + line.packages);
+      const taken = others
+        .filter((o) => o.prescriptionId === line.prescriptionId && o.itemId === line.itemId)
+        .reduce((sum, o) => sum + o.packages, 0);
+      if (wanted.get(key) + taken + item.collectedBefore > item.packages) throw new HttpError(409, 'too_many_packages');
+    }
+  }
+
+  async function createVisit({ request, response, user, params }) {
+    const person = await ownPerson(pool, user, params.id);
+    const record = input.visit(await readJson(request));
+    const id = await change(user, person, async (db, store) => {
+      await checkVisit(db, store, record);
+      return store.insert(db, 'visit', record);
+    });
+    send(response, 201, { id });
+  }
+
+  async function updateVisit({ request, response, user, params }) {
+    const person = await ownRecord(user, 'visit', params.id);
+    const id = Number(params.id);
+    const body = await readJson(request);
+    await change(user, person, async (db, store) => {
+      const before = (await store.list(db, 'visit')).find((v) => v.id === id);
+      const record = input.visit(body, new Date(), before);
+      await checkVisit(db, store, record, id);
+      await store.update(db, 'visit', id, record);
+    });
+    send(response, 204);
+  }
+
+  async function removeVisit({ response, user, params }) {
+    const person = await ownRecord(user, 'visit', params.id);
+    await change(user, person, (db, store) => store.remove(db, 'visit', Number(params.id)));
+    send(response, 204);
+  }
+
   return [
+    ['POST', '/api/people/:id/visits', createVisit],
+    ['PATCH', '/api/visits/:id', updateVisit],
+    ['DELETE', '/api/visits/:id', removeVisit],
     ['POST', '/api/people/:id/prescriptions', createPrescription],
     ['PATCH', '/api/prescriptions/:id', updatePrescription],
     ['POST', '/api/people/:id/medicines', createMedicine],

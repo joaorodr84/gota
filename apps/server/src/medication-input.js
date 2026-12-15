@@ -108,3 +108,17 @@ export function prescription(body, newId, before = null) {
     items,
   };
 }
+
+/** A pharmacy visit: the day, and how many packages of which prescription lines came home. */
+export function visit(body, now = new Date(), before = null) {
+  if (!Array.isArray(body.items) || body.items.length === 0 || body.items.length > 100) throw bad('no_items');
+  const items = body.items.map((line) => {
+    const packages = amount(line?.packages, { max: 999, whole: true });
+    if (!Number.isSafeInteger(line.prescriptionId) || typeof line.itemId !== 'string' || packages === 0) throw bad();
+    return { prescriptionId: line.prescriptionId, itemId: line.itemId, packages };
+  });
+  const day = date(body.date);
+  if (day > now.toLocaleDateString('sv')) throw bad('future_date');
+  // Kept from the first save: it says whether units at home were counted before or after.
+  return { date: day, recordedAt: before?.recordedAt ?? now.toISOString(), items };
+}

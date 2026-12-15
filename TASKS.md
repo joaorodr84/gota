@@ -22,7 +22,6 @@ git log --oneline | grep -oE 'GOTA-[0-9]+' | sort -t- -k2 -n | tail -1
 | GOTA-55 | P3 | Make every screen work on a phone | open | — |
 | GOTA-56 | P3 | Install Gota on a phone as a web app | open | — |
 | GOTA-57 | P4 | Native mobile app | open | — |
-| GOTA-48 | P2 | Record each pharmacy visit | open | — |
 | GOTA-49 | P4 | Email or phone alerts | open | — |
 | GOTA-44 | P2 | Forecast when to buy and when to ask for a new prescription | open | — |
 | GOTA-45 | P2 | Export reminders to a calendar | open | — |
@@ -35,6 +34,7 @@ git log --oneline | grep -oE 'GOTA-[0-9]+' | sort -t- -k2 -n | tail -1
 
 | ID | Pri | Task | Status | Date | Commit |
 | --- | --- | --- | --- | --- | --- |
+| GOTA-48 | P2 | Record each pharmacy visit | done | 2026-12-15 | — |
 | GOTA-43 | P2 | Track prescriptions: packages left and validity | done | 2026-12-15 | — |
 | GOTA-42 | P2 | Keep each person's medicines, typed in by hand | done | 2026-12-15 | — |
 | GOTA-39 | P2 | Read prescription guides, as the format spec describes | done | 2026-12-15 | — |

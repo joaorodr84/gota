@@ -132,6 +132,11 @@ nav.tabs a { padding: .6rem .8rem; }
 .doses input { width: 100%; }
 fieldset { border: 1px solid var(--line); border-radius: 8px; }
 tr.stopped { color: var(--muted); }
+ul.lines { list-style: none; padding: 0; margin: .75rem 0; }
+ul.lines li { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: .5rem 1rem; padding: .6rem 0; border-bottom: 1px solid var(--line); }
+.stepper { display: flex; gap: .35rem; }
+.stepper button { min-width: 2.75rem; min-height: 2.75rem; font-size: 1.25rem; }
+.stepper input { width: 4rem; text-align: center; }
 .badge { display: inline-block; margin-left: .5rem; padding: 0 .4rem; border-radius: 4px; background: var(--band); font-size: .8rem; font-weight: 600; }
 .report { border-top: 1px solid var(--line); margin-top: 1rem; padding-top: .5rem; }
 .report + button { margin-top: 1rem; }

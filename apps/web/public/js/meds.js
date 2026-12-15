@@ -45,3 +45,12 @@ export const packagesLeft = (visits, prescriptionId, item) =>
 export const isExpired = (item, today) => item.validUntil < today;
 
 export const localToday = () => new Date().toLocaleDateString('sv');
+
+/** Every prescription line that can still be collected, the one expiring first first. */
+export const openLines = (data, today) =>
+  data.prescriptions
+    .flatMap((prescription) => prescription.items.map((item) => ({
+      prescription, item, left: packagesLeft(data.visits, prescription.id, item),
+    })))
+    .filter((line) => line.left > 0 && !isExpired(line.item, today))
+    .sort((a, b) => a.item.validUntil.localeCompare(b.item.validUntil));
