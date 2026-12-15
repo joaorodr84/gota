@@ -84,6 +84,10 @@ Open work is listed in [TODO.md](TODO.md).
   is now "Reference limits", so it isn't mistaken for comparing reports.
 - The language choice moved from the Account page to the Settings page, and is
   still remembered in the browser.
+- Every screen now uses a wider display: the page and header can grow from
+  68rem to 96rem, and the side padding increases on large screens. Paragraphs
+  keep their readable line length, charts scale to the new width, and printing
+  is unchanged.
 
 ## 2026-12-14
 

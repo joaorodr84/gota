@@ -25,12 +25,12 @@ git log --oneline | grep -oE 'GOTA-[0-9]+' | sort -t- -k2 -n | tail -1
 | GOTA-62 | P3 | Keep the scanned PDF with a report read by OCR | open | — |
 | GOTA-63 | P3 | Read more of a scanned page | open | — |
 | GOTA-64 | P3 | Show what changed when a new prescription arrives | open | — |
-| GOTA-65 | P3 | Let the whole app use a wider screen | open | — |
 
 ## Done
 
 | ID | Pri | Task | Status | Date | Commit |
 | --- | --- | --- | --- | --- | --- |
+| GOTA-65 | P3 | Let the whole app use a wider screen | done | 2026-12-15 | — |
 | GOTA-66 | P2 | Move a person's medication to another person | done | 2026-12-15 | — |
 | GOTA-49 | P4 | Email or phone alerts | done | 2026-12-15 | — |
 | GOTA-24 | P3 | Read scanned reports (images with no text), with every value confirmed by hand | done | 2026-12-15 | — |

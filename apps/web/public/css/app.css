@@ -38,7 +38,7 @@ p { margin: .5rem 0; max-width: 70ch; }
 :focus-visible { outline: 3px solid var(--brand); outline-offset: 2px; }
 
 header.top { background: var(--surface); border-bottom: 1px solid var(--line); }
-.top-inner, main { max-width: 68rem; margin: 0 auto; padding: 0 1rem; }
+.top-inner, main { max-width: 96rem; margin: 0 auto; padding: 0 clamp(1rem, 2.5vw, 2rem); }
 .top-inner { display: flex; flex-wrap: wrap; align-items: center; gap: .25rem 1.25rem; min-height: 3.75rem; }
 .logo { display: flex; align-items: center; gap: .4rem; font-weight: 800; font-size: 1.35rem; color: var(--brand); text-decoration: none; }
 .logo img { width: 1.6rem; height: 1.6rem; }
