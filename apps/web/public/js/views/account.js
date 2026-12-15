@@ -1,20 +1,14 @@
 import { api } from '../api.js';
 import { h } from '../dom.js';
-import { language, setLanguage, t } from '../i18n.js';
+import { t } from '../i18n.js';
 
-export function accountView({ username, redraw, signOut }) {
+export function accountView({ username, signOut }) {
   const message = h('p', { role: 'status' });
   const current = h('input', { type: 'password', autocomplete: 'current-password', required: true });
   const next = h('input', { type: 'password', autocomplete: 'new-password', required: true, minlength: 10 });
-  const select = h('select', { onchange: () => { setLanguage(select.value); redraw(); } },
-    h('option', { value: 'pt' }, 'Português'),
-    h('option', { value: 'en' }, 'English'),
-  );
-  select.value = language;
   return [
     h('h1', {}, t('account')),
     h('p', { class: 'muted' }, username),
-    h('div', { class: 'panel' }, h('label', {}, t('language'), select)),
     h('form', {
       class: 'stack panel',
       onsubmit: async (event) => {

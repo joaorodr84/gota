@@ -24,11 +24,16 @@ Open work is listed in [TODO.md](TODO.md).
   one lacks it. Each side shows its value, flag and the limits it was judged
   against, following the page's reference choice, and only an out-of-range side
   is coloured.
+- A Settings page offers three themes: Gota, the default, which still follows the
+  device, and Dark and Light, which override it. The theme is saved in the
+  account, while the sign-in screen always uses Gota.
 
 ### Changed
 
 - The reference selector on the results page, formerly labelled "Compare with",
   is now "Reference limits", so it isn't mistaken for comparing reports.
+- The language choice moved from the Account page to the Settings page, and is
+  still remembered in the browser.
 
 ## 2026-12-14
 

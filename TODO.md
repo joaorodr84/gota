@@ -11,4 +11,3 @@ Every item has a `[P1]`–`[P4]` tag, assigned when it is added. **P1** do next 
 ## Backlog
 
 - **GOTA-24 · [P3]** Read scanned reports (images with no text): a Unilabs report and a LABETO one have no text layer. Needs OCR, and every value confirmed by hand before saving.
-- **GOTA-29 · [P2]** Settings page with a theme choice and the language choice (moved there). Three themes: the current Gota one (the default, still following the device) and Dark and Light from the palettes of the [themes repo](https://github.com/joaorodr84/themes). The theme is saved in the account; the sign-in screen uses Gota.

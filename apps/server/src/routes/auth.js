@@ -5,6 +5,8 @@ const SESSION_DAYS = 7;
 const MAX_FAILURES = 5;
 const LOCK_MINUTES = 15;
 export const MIN_PASSWORD = 10;
+// The same names as the check in migrations/002_theme.sql and the styles in the web app.
+const THEMES = ['gota', 'dark', 'light'];
 
 const cookie = (token, maxAge, secure) =>
   `gota_session=${token}; HttpOnly; SameSite=Strict; Path=/; Max-Age=${maxAge}${secure ? '; Secure' : ''}`;
@@ -15,7 +17,7 @@ export async function currentUser(pool, request) {
   const token = tokenOf(request);
   if (!token) return null;
   const { rows } = await pool.query(
-    `select u.id, u.username from session s join app_user u on u.id = s.user_id
+    `select u.id, u.username, u.theme from session s join app_user u on u.id = s.user_id
      where s.token_hash = $1 and s.expires_at > now()`,
     [sha256(token)],
   );
@@ -60,7 +62,14 @@ export function authRoutes({ pool, secureCookies }) {
   }
 
   async function me({ response, user }) {
-    send(response, 200, { username: user.username });
+    send(response, 200, { username: user.username, theme: user.theme });
+  }
+
+  async function updateMe({ request, response, user }) {
+    const { theme } = await readJson(request);
+    if (!THEMES.includes(theme)) throw new HttpError(400, 'bad_request');
+    await pool.query('update app_user set theme = $1 where id = $2', [theme, user.id]);
+    send(response, 200, { username: user.username, theme });
   }
 
   async function changePassword({ request, response, user }) {
@@ -82,6 +91,7 @@ export function authRoutes({ pool, secureCookies }) {
     ['POST', '/api/login', login, { public: true }],
     ['POST', '/api/logout', logout, { public: true }],
     ['GET', '/api/me', me],
+    ['PATCH', '/api/me', updateMe],
     ['POST', '/api/password', changePassword],
   ];
 }

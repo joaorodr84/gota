@@ -168,6 +168,15 @@ test('deleting a report removes its file and keeps the lab’s limits', { skip }
   assert.ok((await call(ana, 'GET', `/api/people/${person.id}/history`)).json.references.length > 0);
 });
 
+test('the theme is kept in the account and only its owner changes', { skip }, async () => {
+  assert.equal((await call(ana, 'GET', '/api/me')).json.theme, 'gota');
+  assert.equal((await call(ana, 'PATCH', '/api/me', { body: { theme: 'dark' } })).status, 200);
+  assert.equal((await call(await signIn('ana'), 'GET', '/api/me')).json.theme, 'dark');
+  assert.equal((await call(rui, 'GET', '/api/me')).json.theme, 'gota');
+  assert.equal((await call(ana, 'PATCH', '/api/me', { body: { theme: 'pink' } })).status, 400);
+  assert.equal((await call(null, 'PATCH', '/api/me', { body: { theme: 'dark' } })).status, 401);
+});
+
 test('changing the password signs out the other sessions', { skip }, async () => {
   const other = await signIn('rui');
   const changed = await call(rui, 'POST', '/api/password', {

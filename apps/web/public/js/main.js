@@ -7,16 +7,24 @@ import { loginView } from './views/login.js';
 import { peopleView } from './views/people.js';
 import { reportsView } from './views/reports.js';
 import { resultsView } from './views/results.js';
+import { settingsView } from './views/settings.js';
 
-const VIEWS = { results: resultsView, reports: reportsView, add: addView, people: peopleView, account: accountView };
+const VIEWS = { results: resultsView, reports: reportsView, add: addView, people: peopleView, settings: settingsView, account: accountView };
 const root = document.getElementById('app');
-const state = { username: null, people: [], personId: null };
+const state = { username: null, theme: 'gota', people: [], personId: null };
 let drawing = 0;
 
 // "#/results/12" is the results page showing report 12; "#/results/12/7" compares it with 7.
 const route = () => location.hash.slice(2).split('/');
 const page = () => (route()[0] in VIEWS ? route()[0] : 'results');
 const person = () => state.people.find((p) => p.id === state.personId) ?? state.people[0] ?? null;
+
+// "gota" is the plain style sheet, which follows the device, so it sets no attribute.
+function applyTheme(theme) {
+  state.theme = theme;
+  if (theme === 'gota') delete document.documentElement.dataset.theme;
+  else document.documentElement.dataset.theme = theme;
+}
 
 async function refreshPeople() {
   state.people = await api('GET', '/people');
@@ -25,6 +33,8 @@ async function refreshPeople() {
 function signedOut() {
   state.username = null;
   drawing += 1;
+  // The theme belongs to the account, so nobody's is left on the sign-in screen.
+  applyTheme('gota');
   document.documentElement.lang = language === 'pt' ? 'pt-PT' : 'en';
   root.replaceChildren(loginView(start));
 }
@@ -47,6 +57,8 @@ async function render() {
     otherId: Number(route()[2]) || null,
     people: state.people,
     username: state.username,
+    theme: state.theme,
+    setTheme: async (theme) => applyTheme((await api('PATCH', '/me', { json: { theme } })).theme),
     refreshPeople,
     selectPerson: (id) => (state.personId = id),
     reload: async () => { await refreshPeople(); render(); },
@@ -72,7 +84,9 @@ async function render() {
 
 async function start() {
   try {
-    state.username = (await api('GET', '/me')).username;
+    const me = await api('GET', '/me');
+    state.username = me.username;
+    applyTheme(me.theme);
     await refreshPeople();
     await render();
   } catch (error) {

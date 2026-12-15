@@ -1,7 +1,8 @@
 // Every key must exist in both languages; test/i18n.test.js checks it.
 export const STRINGS = {
   pt: {
-    results: 'Resultados', reports: 'Relatórios', add: 'Adicionar', people: 'Pessoas', account: 'Conta',
+    results: 'Resultados', reports: 'Relatórios', add: 'Adicionar', people: 'Pessoas', settings: 'Definições', account: 'Conta',
+    theme: 'Tema', themeGota: 'Gota (segue o dispositivo)', themeDark: 'Escuro', themeLight: 'Claro',
     username: 'Utilizador', password: 'Palavra-passe', signIn: 'Entrar', signOut: 'Sair',
     tagline: 'As suas análises, de todos os laboratórios, num só sítio.',
     person: 'Pessoa', name: 'Nome', birthDate: 'Data de nascimento', beneficiary: 'N.º de beneficiário',
@@ -38,7 +39,8 @@ export const STRINGS = {
     server_error: 'O servidor não conseguiu concluir o pedido. Tente de novo.',
   },
   en: {
-    results: 'Results', reports: 'Reports', add: 'Add', people: 'People', account: 'Account',
+    results: 'Results', reports: 'Reports', add: 'Add', people: 'People', settings: 'Settings', account: 'Account',
+    theme: 'Theme', themeGota: 'Gota (follows the device)', themeDark: 'Dark', themeLight: 'Light',
     username: 'User name', password: 'Password', signIn: 'Sign in', signOut: 'Sign out',
     tagline: 'Your blood tests, from every lab, in one place.',
     person: 'Person', name: 'Name', birthDate: 'Date of birth', beneficiary: 'Beneficiary number',

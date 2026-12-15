@@ -48,3 +48,10 @@ Eight more reports showed that one lab changes its layout over the years: a hist
 ## Era 5 — Looking at one report (15 December 2026)
 
 The results page only showed the latest value of each test. It can now show one report, picked on the page or from the report list, listing only that report's tests while the trend and history still cover them all. The choice is kept in the address by replacing it, so open rows stay open (GOTA-27). Two reports can also be put side by side, the older on the left, each value shown with the limits it was judged against and only the out-of-range side coloured (GOTA-28).
+
+## Era 6 — Choosing how it looks (15 December 2026)
+
+A Settings page now holds the theme and the language, which moved off the Account page. The default
+theme, Gota, still follows the device, while Dark and Light override it, and the choice is saved in
+the account. Their page and text colours were copied from the owner's themes repository rather than
+taken as a dependency, because that package is private and this repository is public (GOTA-29).
