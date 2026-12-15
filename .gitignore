@@ -1,5 +1,6 @@
 # Real health data never goes into this public repository
 data/
+user-data/
 reports/
 samples/
 *.pdf
