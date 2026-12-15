@@ -91,8 +91,8 @@ Example: `Exemplamina [Marca Inventada], 20 mg, Comprimido, Blister - 28 unidade
 
 **The instructions** (`posologia`) are the lines after the medicine, for example
 `1 comprimido, diário, duração prolongada, Consoante tabela em anexo..`. They are kept exactly as
-printed. Gota does not turn them into a dose or a schedule: a wrong reading here could make someone
-take the wrong amount.
+printed. A daily amount may be suggested from them, but it counts only once the user confirms it: a
+wrong reading here could make someone take the wrong amount.
 
 **The charges** read `Esta prescrição custa-lhe, no máximo € <amount>, a não ser que opte por um
 medicamento mais caro`. The amount is `maxCost`, in euros.

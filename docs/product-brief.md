@@ -23,3 +23,4 @@ plain web pages in `apps/web`, in Portuguese and English. Data is kept as descri
 ## Open questions
 
 - Whether any future report is a scan, which would need OCR (the first three labs are not).
+- Whether Gota grows to manage medication and prescriptions: see [medication.md](medication.md).
