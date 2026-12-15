@@ -15,7 +15,7 @@ never to run one. See [docs/product-brief.md](docs/product-brief.md).
 - A result is judged against its own report's reference range unless the user picks another, and
   the screen says which one is in use.
 - Code and technical docs in English. Dates in Portuguese documents use the European form
-  (e.g. 5 de dezembro de 2026).
+  (e.g. 05 de dezembro de 2026), and the day always has two digits.
 
 ## Branch before you work
 

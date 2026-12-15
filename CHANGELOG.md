@@ -7,6 +7,10 @@ built.
 
 Open work is listed in [TODO.md](TODO.md).
 
+### Changed
+
+- Dates always show the day with two digits (07, not 7).
+
 ### Added
 
 - Importing a JSON file also saves its earlier values (old results printed by a later report), so

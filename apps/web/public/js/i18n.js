@@ -126,6 +126,7 @@ export const t = (key, values = {}) =>
   (STRINGS[language][key] ?? STRINGS[language].server_error).replace(/\{(\w+)\}/g, (_, k) => values[k]);
 
 const locale = () => (language === 'pt' ? 'pt-PT' : 'en-GB');
+// '2-digit' so that every day has two digits (07, not 7), as the month already does.
 export const formatDate = (iso, month = 'short') =>
-  new Intl.DateTimeFormat(locale(), { day: 'numeric', month, year: 'numeric', timeZone: 'UTC' }).format(new Date(`${iso}T00:00:00Z`));
+  new Intl.DateTimeFormat(locale(), { day: '2-digit', month, year: 'numeric', timeZone: 'UTC' }).format(new Date(`${iso}T00:00:00Z`));
 export const formatNumber = (n) => new Intl.NumberFormat(locale(), { maximumFractionDigits: 3, useGrouping: false }).format(n);
