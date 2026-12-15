@@ -4,6 +4,7 @@ import { h } from '../dom.js';
 import { formatDate, formatNumber, language, t } from '../i18n.js';
 import { gauge, sparkline } from '../marks.js';
 import { buildTests, compareReports, countCrossings, groupTests, LABS } from '../model.js';
+import { medicationEvents } from '../meds.js';
 import { CATALOG } from '../../shared/catalog.js';
 import { flagFor } from '../../shared/engine.js';
 
@@ -25,7 +26,7 @@ const flag = (m) =>
     h('span', { class: 'flag-word' }, ` ${t(m.flag === 'high' ? 'above' : 'below')}`),
   );
 
-function detail(test, history, choice, change) {
+function detail(test, history, choice, change, events) {
   const name = CATALOG[test.id][language];
   const ranges = history.references.filter((r) => r.test === test.id);
   const select = h('select', { onchange: () => change(test.id, select.value) },
@@ -35,7 +36,9 @@ function detail(test, history, choice, change) {
   );
   select.value = choice.tests[test.id] ?? '';
   return [
-    test.series.length > 0 && chart(test.series, name),
+    test.series.length > 0 && chart(test.series, name, events),
+    events.length > 0 && h('ol', { class: 'events muted' }, events.map((e) =>
+      h('li', {}, `${formatDate(e.date)}: ${t(`event_${e.kind}`, { name: e.name })}`))),
     test.mixedUnits && h('p', { class: 'muted' }, t('otherUnit')),
     ranges.length > 0 && h('label', {}, t('limitsForTest'), select),
     h('table', {},
@@ -62,6 +65,9 @@ export async function resultsView({ person, goAdd, reportId, otherId }) {
   }
 
   let choice = history.person.referenceChoice;
+  // Off until asked for: medicine names are more telling than the results they sit beside.
+  const events = medicationEvents((await api('GET', `/people/${person.id}/medication`)).medicines);
+  let showMedication = false;
   let onlyOut = false;
   let onlyCrossed = false;
   // Kept here because every redraw builds the section again.
@@ -140,7 +146,7 @@ export async function resultsView({ person, goAdd, reportId, otherId }) {
     return [
       // In a comparison each side is marked on its own, not the whole row.
       h('tr', { class: test.out && !test.sides ? 'is-out' : null }, cells),
-      expanded && h('tr', { class: 'detail' }, h('td', { colspan: columns }, detail(test, history, choice, changeTest))),
+      expanded && h('tr', { class: 'detail' }, h('td', { colspan: columns }, detail(test, history, choice, changeTest, showMedication ? events : []))),
     ];
   }
 
@@ -251,6 +257,8 @@ export async function resultsView({ person, goAdd, reportId, otherId }) {
       h('label', {}, t('limits'), select),
       h('label', { class: 'inline' }, h('input', { type: 'checkbox', onchange: (e) => { onlyOut = e.target.checked; draw(); } }), t('onlyOut')),
       crossedOnly,
+      events.length > 0 && h('label', { class: 'inline' },
+        h('input', { type: 'checkbox', onchange: (e) => { showMedication = e.target.checked; draw(); } }), t('showMedication')),
     ),
     body,
   ];

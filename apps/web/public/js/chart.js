@@ -16,7 +16,11 @@ export function ticks(min, max, count = 4) {
   return Array.from({ length: to - from + 1 }, (_, i) => Number(((from + i) * step).toPrecision(12)));
 }
 
-export function chart(series, title) {
+/**
+ * `events` are dated things to mark, such as a medicine starting: a numbered line where it falls
+ * between the first and last result. The caller lists what each number is.
+ */
+export function chart(series, title, events = []) {
   // Drawn close to its size on screen, so text stays readable on a phone.
   const WIDTH = Math.max(300, Math.min(940, globalThis.innerWidth - 90));
   const numbers = series.flatMap((m) => [m.value, m.limits.low, m.limits.high]).filter((n) => n !== null);
@@ -91,10 +95,21 @@ export function chart(series, title) {
     );
   });
 
+  const eventLines = events.map((event, n) => {
+    const time = Date.parse(event.date);
+    if (!span || time < times[0] || time > times.at(-1)) return null;
+    const at = PAD.left + 24 + ((time - times[0]) / span) * (WIDTH - PAD.left - PAD.right - 48);
+    return s('g', {},
+      s('line', { class: 'event', x1: at, x2: at, y1: PAD.top, y2: HEIGHT - PAD.bottom }),
+      s('text', { class: 'label', x: at, y: PAD.top - 8, 'text-anchor': 'middle' }, String(n + 1)),
+    );
+  });
+
   box.append(
     s('svg', { viewBox: `0 0 ${WIDTH} ${HEIGHT}`, role: 'group', 'aria-label': title },
       grid,
       marks,
+      eventLines,
       s('polyline', { class: 'series', points: series.map((m, i) => `${x(i)},${y(m.value)}`).join(' ') }),
       points,
     ),

@@ -1,7 +1,7 @@
 // Every name and number here is invented.
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { actions, dose, forecast, isExpired, needsRenewal, renewalTexts, packagesLeft, perDay, pharmacyRequest, pharmacyText, unitsAtHome } from '../public/js/meds.js';
+import { actions, dose, forecast, isExpired, medicationEvents, needsRenewal, renewalTexts, packagesLeft, perDay, pharmacyRequest, pharmacyText, unitsAtHome } from '../public/js/meds.js';
 
 test('units per day follow the schedule', () => {
   assert.equal(perDay({ kind: 'daily', breakfast: 1, lunch: 0, snack: 0, dinner: 0.5, bedtime: 0 }), 1.5);
@@ -102,4 +102,12 @@ test('a new prescription is asked for by doctor, and only when packages are runn
   const [request] = renewalTexts(twoPrescriptions, [1], 'Maria Exemplo');
   assert.equal(request.doctor, 'Dr. Exemplo');
   assert.match(request.text, /receita de Maria Exemplo:\n- Exemplamina 20 mg \(Marca Inventada\)\n/);
+});
+
+test('medication events are the starts, stops and dose changes, in order', () => {
+  const events = medicationEvents([
+    { name: 'Exemplamina', strength: '20 mg', startedOn: '2030-01-01', stoppedOn: null, changes: ['2030-01-01', '2030-03-01'] },
+    { name: 'Inventazol', strength: '', startedOn: null, stoppedOn: '2030-02-01' },
+  ]);
+  assert.deepEqual(events.map((e) => [e.date, e.kind]), [['2030-01-01', 'started'], ['2030-02-01', 'stopped'], ['2030-03-01', 'changed']]);
 });

@@ -28,6 +28,7 @@ Open work is listed in [TODO.md](TODO.md).
 - The medication in use can be downloaded as a one-page table in Portuguese.
 - The medication spreadsheet can be imported, after checking what was read.
 - Every screen works on a phone-sized display.
+- Result charts can mark when medicines started, stopped or changed.
 
 ## 2026-12-15
 

@@ -228,3 +228,15 @@ export function renewalTexts(data, medicineIds, personName) {
     ].join('\n'),
   }));
 }
+
+/** When medicines started, stopped or had their dose changed, oldest first. Dates only. */
+export const medicationEvents = (medicines) =>
+  medicines
+    .flatMap((m) => [
+      m.startedOn && { date: m.startedOn, kind: 'started', name: title(m) },
+      m.stoppedOn && { date: m.stoppedOn, kind: 'stopped', name: title(m) },
+      // The day it was first written down is not a change of dose.
+      ...(m.changes ?? []).filter((d) => d !== m.startedOn && d !== m.stoppedOn).map((date) => ({ date, kind: 'changed', name: title(m) })),
+    ])
+    .filter(Boolean)
+    .sort((a, b) => a.date.localeCompare(b.date) || a.name.localeCompare(b.name));

@@ -107,6 +107,8 @@ svg { display: block; overflow: visible; }
 .chart .range { fill: var(--band); }
 .chart .series { fill: none; stroke: var(--brand); stroke-width: 2; }
 .chart .hit { fill: transparent; }
+.chart .event { stroke: var(--muted); stroke-width: 1.5; stroke-dasharray: 4 3; }
+ol.events { margin: 0 0 1rem; padding-left: 1.5rem; font-size: .875rem; }
 .tooltip { position: absolute; pointer-events: none; transform: translate(-50%, -115%); background: var(--ink); color: var(--surface); padding: .35rem .6rem; border-radius: 6px; font-size: .85rem; white-space: nowrap; }
 
 .drop { border: 2px dashed var(--brand); border-radius: 12px; padding: 2.5rem 1rem; text-align: center; background: var(--surface); }
