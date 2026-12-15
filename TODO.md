@@ -22,7 +22,6 @@ Every item has a `[P1]`–`[P4]` tag, assigned when it is added. **P1** do next 
 - **GOTA-46 · [P3]** Mark when a medicine started, stopped or changed on the blood result charts, to see results before and after. It only shows dates and draws no conclusion. Needs GOTA-42.
 - **GOTA-47 · [P4]** Fill in a medicine from Infarmed's database instead of typing it. Parked until its price and terms of use are confirmed in writing with Infarmed.
 - **GOTA-49 · [P4]** Email or phone alerts for the forecast dates. Parked: the calendar export (GOTA-45) is enough for now, and alerts need Gota running on a machine that is always on.
-- **GOTA-54 · [P3]** When a medicine is running out of prescribed packages, write the text asking its doctor for a new prescription, grouped by doctor. Needs GOTA-44.
 - **GOTA-55 · [P3]** Every screen usable on a phone, first the pharmacy message and the visit record. See [docs/mobile.md](docs/mobile.md).
 - **GOTA-56 · [P3]** Installable web app over HTTPS. First decide where the server runs. See [docs/mobile.md](docs/mobile.md). Needs GOTA-55.
 - **GOTA-57 · [P4]** Parked until the installable web app (GOTA-56) proves not enough. See [docs/mobile.md](docs/mobile.md).

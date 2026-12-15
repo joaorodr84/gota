@@ -196,3 +196,35 @@ export const pharmacyText = (groups, personName) =>
       ...lines.map((line) => `- ${line.count}x ${line.label}`),
     ].filter(Boolean).join('\n'))
     .join('\n\n');
+
+/** The doctor on the latest prescription that had this medicine, or '' when none says. */
+export const doctorOf = (data, medicineId) =>
+  [...data.prescriptions]
+    .sort((a, b) => b.issuedOn.localeCompare(a.issuedOn))
+    .find((p) => p.doctor && p.items.some((item) => item.medicineId === medicineId))?.doctor ?? '';
+
+/** Medicines whose prescribed packages run out within the days of warning, or are already out. */
+export const needsRenewal = (data, today, warnDays) =>
+  actions(data, today, warnDays)
+    .filter((a) => a.type === 'renew' && a.date <= today)
+    .map((a) => a.medicine.id);
+
+/** One text per doctor, in Portuguese, asking for a new prescription. No doses or stock. */
+export function renewalTexts(data, medicineIds, personName) {
+  const byDoctor = new Map();
+  for (const medicine of data.medicines.filter((m) => medicineIds.includes(m.id))) {
+    const doctor = doctorOf(data, medicine.id);
+    byDoctor.set(doctor, [...(byDoctor.get(doctor) ?? []), medicine]);
+  }
+  return [...byDoctor].map(([doctor, medicines]) => ({
+    doctor,
+    text: [
+      'Bom dia,',
+      '',
+      `Venho pedir a renovação da receita de ${personName}:`,
+      ...medicines.map((m) => `- ${title(m)}${m.brand ? ` (${m.brand})` : ''}`),
+      '',
+      'Muito obrigado.',
+    ].join('\n'),
+  }));
+}

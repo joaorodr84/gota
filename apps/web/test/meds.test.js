@@ -1,7 +1,7 @@
 // Every name and number here is invented.
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { actions, dose, forecast, isExpired, packagesLeft, perDay, pharmacyRequest, pharmacyText, unitsAtHome } from '../public/js/meds.js';
+import { actions, dose, forecast, isExpired, needsRenewal, renewalTexts, packagesLeft, perDay, pharmacyRequest, pharmacyText, unitsAtHome } from '../public/js/meds.js';
 
 test('units per day follow the schedule', () => {
   assert.equal(perDay({ kind: 'daily', breakfast: 1, lunch: 0, snack: 0, dinner: 0.5, bedtime: 0 }), 1.5);
@@ -94,4 +94,12 @@ test('the pharmacy text takes from the prescription that expires first', () => {
 test('asking for more than is left, or than two months, is warned', () => {
   const { warnings } = pharmacyRequest(twoPrescriptions, new Map([[1, 9]]), '2030-03-01', 2);
   assert.deepEqual(warnings.map((w) => [w.type, w.count ?? w.months]), [['short', 4], ['over', 2]]);
+});
+
+test('a new prescription is asked for by doctor, and only when packages are running out', () => {
+  assert.deepEqual(needsRenewal(data({ packages: 0 }), '2030-01-01', 14), [1]);
+  assert.deepEqual(needsRenewal(data({ packages: 6 }), '2030-01-01', 14), []);
+  const [request] = renewalTexts(twoPrescriptions, [1], 'Maria Exemplo');
+  assert.equal(request.doctor, 'Dr. Exemplo');
+  assert.match(request.text, /receita de Maria Exemplo:\n- Exemplamina 20 mg \(Marca Inventada\)\n/);
 });

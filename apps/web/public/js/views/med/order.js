@@ -1,10 +1,37 @@
 import { h } from '../../dom.js';
 import { t } from '../../i18n.js';
-import { forecast, localToday, openLines, pharmacyRequest, pharmacyText, title } from '../../meds.js';
+import { forecast, localToday, needsRenewal, openLines, pharmacyRequest, pharmacyText, renewalTexts, title } from '../../meds.js';
 import { copyBox } from './copy.js';
 import { workedOut } from './todo.js';
 
-export function orderTab({ data, person, maxMonths }) {
+/** The request for a new prescription, ticked for what is running out. */
+function renewal({ data, person, warnDays }, today) {
+  const due = needsRenewal(data, today, warnDays);
+  const ticks = data.medicines
+    .filter((m) => m.inUse)
+    .sort((a, b) => title(a).localeCompare(title(b)))
+    .map((medicine) => ({ medicine, box: h('input', { type: 'checkbox', checked: due.includes(medicine.id), onchange: () => write() }) }));
+  const texts = h('div', {});
+  function write() {
+    const chosen = ticks.filter((x) => x.box.checked).map((x) => x.medicine.id);
+    texts.replaceChildren(...renewalTexts(data, chosen, person.name).map(({ doctor, text }) => {
+      const box = copyBox(`${t('renewalMessage')} ${doctor}`);
+      box.set(text);
+      return h('div', {}, h('h3', {}, doctor || t('noDoctor')), box.element);
+    }));
+  }
+  if (ticks.length === 0) return null;
+  write();
+  return h('section', { class: 'panel' },
+    h('h2', {}, t('renewalMessage')),
+    h('p', { class: 'muted' }, t('renewalHelp')),
+    ticks.map((x) => h('label', { class: 'inline' }, x.box, title(x.medicine))),
+    texts,
+  );
+}
+
+export function orderTab(ctx) {
+  const { data, person, maxMonths } = ctx;
   const today = localToday();
   const open = openLines(data, today);
   const rows = data.medicines
@@ -12,7 +39,7 @@ export function orderTab({ data, person, maxMonths }) {
     .map((medicine) => ({ medicine, left: open.filter((l) => l.item.medicineId === medicine.id).reduce((n, l) => n + l.left, 0) }))
     .filter((row) => row.left > 0)
     .sort((a, b) => title(a.medicine).localeCompare(title(b.medicine)));
-  if (rows.length === 0) return [h('p', {}, t('nothingToCollect'))];
+  if (rows.length === 0) return [h('p', {}, t('nothingToCollect')), renewal(ctx, today)];
 
   const box = copyBox(t('pharmacyMessage'));
   const warnings = h('ul', { class: 'warnings', role: 'status' });
@@ -42,5 +69,5 @@ export function orderTab({ data, person, maxMonths }) {
       ),
     );
   }
-  return [h('p', {}, t('chooseToBuy')), h('ul', { class: 'lines' }, rows.map((r) => r.element)), output];
+  return [h('p', {}, t('chooseToBuy')), h('ul', { class: 'lines' }, rows.map((r) => r.element)), output, renewal(ctx, today)];
 }

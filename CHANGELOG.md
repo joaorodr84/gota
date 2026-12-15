@@ -24,6 +24,7 @@ Open work is listed in [TODO.md](TODO.md).
 - A To do list shows when to go to the pharmacy or ask for a new prescription, and why.
 - The forecast dates can be downloaded as a calendar file, without medicine names unless asked.
 - A pharmacy message is written from the packages you choose, ready to paste into an email.
+- A request for a new prescription is written for each doctor.
 
 ## 2026-12-15
 
