@@ -10,7 +10,6 @@ Every item has a `[P1]`–`[P4]` tag, assigned when it is added. **P1** do next 
 
 ## Backlog
 
-- **GOTA-42 · [P2]** Medicines per person: taken from a saved guide (GOTA-39) or typed in by hand. Name, strength, units per package, what it is for, notes, in use or stopped, and a confirmed schedule: units at breakfast, lunch, snack, dinner and bedtime, or weekly, monthly or as needed. Units at home. Follows [docs/medication.md](docs/medication.md); needs GOTA-41 and GOTA-39.
 - **GOTA-43 · [P2]** Prescriptions per medicine: number, codes, doctor, reason, packages prescribed and validity. Packages on an expired prescription do not count. Shows what is left and what would expire uncollected. Needs GOTA-42.
 - **GOTA-48 · [P2]** Record each pharmacy visit: date and packages collected, in as few taps as possible, correctable afterwards. The packages left and the forecast follow from it. Needs GOTA-43.
 - **GOTA-44 · [P2]** A page per person that lists what needs doing, soonest first: go to the pharmacy, ask for a new prescription, or a prescription about to expire. Days of warning are a setting. Every date shows the numbers behind it. Needs GOTA-43 and GOTA-48.

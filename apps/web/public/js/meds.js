@@ -1,0 +1,32 @@
+// Everything worked out from medication records: no DOM, so all of it can be tested.
+// The method is in docs/medication.md.
+
+export const SLOTS = ['breakfast', 'lunch', 'snack', 'dinner', 'bedtime'];
+const DAYS_IN_MONTH = 365.25 / 12;
+
+/** Units used on an average day. Zero means it cannot be forecast (as needed, or nothing set). */
+export function perDay(schedule) {
+  if (schedule.kind === 'daily') return SLOTS.reduce((sum, slot) => sum + (schedule[slot] ?? 0), 0);
+  if (schedule.kind === 'weekly') return schedule.amount / 7;
+  if (schedule.kind === 'monthly') return schedule.amount / DAYS_IN_MONTH;
+  return 0;
+}
+
+/** A number of units as it is written on a medication table: 0.5 is "1/2", 1.5 is "1 1/2". */
+export function dose(units) {
+  const whole = Math.floor(units);
+  const rest = Math.round((units - whole) * 100) / 100;
+  const fraction = { 0: '', 0.25: '1/4', 0.5: '1/2', 0.75: '3/4' }[rest];
+  if (fraction === undefined) return String(Math.round(units * 100) / 100).replace('.', ',');
+  return [whole || (fraction ? '' : '0'), fraction].filter((part) => part !== '').join(' ');
+}
+
+export const title = (medicine) => [medicine.name, medicine.strength].filter(Boolean).join(' ');
+
+/** Items of saved prescriptions that are this medicine, the one expiring first first. */
+export const itemsOf = (prescriptions, medicineId) =>
+  prescriptions
+    .flatMap((prescription) => prescription.items
+      .filter((item) => item.medicineId === medicineId)
+      .map((item) => ({ prescription, item })))
+    .sort((a, b) => a.item.validUntil.localeCompare(b.item.validUntil));

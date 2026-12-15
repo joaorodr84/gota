@@ -2,12 +2,23 @@ import { randomBytes } from 'node:crypto';
 import * as pdfjs from 'pdfjs-dist/legacy/build/pdf.mjs';
 import { extractPages, isGuide, parseGuide } from '@gota/parsers';
 import { transaction } from '../db.js';
-import { HttpError, readBody, send } from '../http.js';
+import { HttpError, readBody, readJson, send } from '../http.js';
+import * as input from '../medication-input.js';
 import { medicationStore } from '../medication-store.js';
 import { context, open } from '../sealed.js';
 import { ownPerson } from './people.js';
 
 const MAX_PDF_BYTES = 10 * 1024 * 1024;
+
+const plain = (value) => (value ?? '').normalize('NFD').replace(/\p{M}|\s/gu, '').toLowerCase();
+
+/** A medicine already listed with the same substance and strength, if there is exactly one. */
+export function sameMedicine(medicines, item) {
+  const found = medicines.filter(
+    (m) => plain(m.name) === plain(item.substance) && plain(m.strength) === plain(item.strength),
+  );
+  return found.length === 1 ? found[0] : null;
+}
 
 export const newItemId = () => randomBytes(6).toString('hex');
 
@@ -94,6 +105,8 @@ export function medicationRoutes({ pool, fileKey }) {
     const id = await change(user, person, async (db, store) => {
       const saved = await store.list(db, 'prescription');
       if (saved.some((p) => p.number === record.number)) throw new HttpError(409, 'already_saved');
+      const known = await store.list(db, 'medicine');
+      for (const item of record.items) item.medicineId = sameMedicine(known, item)?.id ?? null;
       const created = await store.insert(db, 'prescription', record);
       await store.setFile(db, created, file);
       return created;
@@ -127,7 +140,61 @@ export function medicationRoutes({ pool, fileKey }) {
     send(response, 204);
   }
 
+  /** Points the given prescription items at a medicine. */
+  async function link(db, store, links, medicineId) {
+    if (!Array.isArray(links) || links.length === 0) return;
+    const saved = await store.list(db, 'prescription');
+    for (const { id, hasFile, ...record } of saved) {
+      const wanted = links.filter((l) => l?.prescriptionId === id).map((l) => l.itemId);
+      if (!record.items.some((item) => wanted.includes(item.id))) continue;
+      const items = record.items.map((item) => (wanted.includes(item.id) ? { ...item, medicineId } : item));
+      await store.update(db, 'prescription', id, { ...record, items });
+    }
+  }
+
+  async function createMedicine({ request, response, user, params }) {
+    const person = await ownPerson(pool, user, params.id);
+    const body = await readJson(request);
+    const record = input.medicine(body);
+    const id = await change(user, person, async (db, store) => {
+      const created = await store.insert(db, 'medicine', record);
+      await link(db, store, body.links, created);
+      return created;
+    });
+    send(response, 201, { id });
+  }
+
+  async function updateMedicine({ request, response, user, params }) {
+    const person = await ownRecord(user, 'medicine', params.id);
+    const id = Number(params.id);
+    const body = await readJson(request);
+    await change(user, person, async (db, store) => {
+      const before = (await store.list(db, 'medicine')).find((m) => m.id === id);
+      await store.update(db, 'medicine', id, input.medicine(body, before));
+      await link(db, store, body.links, id);
+    });
+    send(response, 204);
+  }
+
+  // Prescriptions keep their own description of each item, so they stay readable without it.
+  async function removeMedicine({ response, user, params }) {
+    const person = await ownRecord(user, 'medicine', params.id);
+    const id = Number(params.id);
+    await change(user, person, async (db, store) => {
+      for (const { id: prescriptionId, hasFile, ...record } of await store.list(db, 'prescription')) {
+        if (!record.items.some((item) => item.medicineId === id)) continue;
+        const items = record.items.map((item) => (item.medicineId === id ? { ...item, medicineId: null } : item));
+        await store.update(db, 'prescription', prescriptionId, { ...record, items });
+      }
+      await store.remove(db, 'medicine', id);
+    });
+    send(response, 204);
+  }
+
   return [
+    ['POST', '/api/people/:id/medicines', createMedicine],
+    ['PATCH', '/api/medicines/:id', updateMedicine],
+    ['DELETE', '/api/medicines/:id', removeMedicine],
     ['GET', '/api/people/:id/medication', read],
     ['POST', '/api/guides/parse', previewGuide],
     ['POST', '/api/people/:id/guides', saveGuide],

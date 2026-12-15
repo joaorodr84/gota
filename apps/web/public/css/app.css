@@ -124,6 +124,14 @@ ul.warnings { color: var(--out); }
 nav.tabs { flex: none; border-bottom: 1px solid var(--line); margin: 1rem 0; }
 nav.tabs a { padding: .6rem .8rem; }
 .row.actions { margin-top: 1rem; }
+[hidden] { display: none !important; }
+.fields { display: grid; grid-template-columns: repeat(auto-fit, minmax(14rem, 1fr)); gap: .75rem 1rem; }
+.medicine-form > label, .medicine-form > .row, .medicine-form fieldset { margin-top: .9rem; }
+.medicine-form > label:not(.inline) { max-width: 14rem; }
+.doses label { width: 7.5rem; }
+.doses input { width: 100%; }
+fieldset { border: 1px solid var(--line); border-radius: 8px; }
+tr.stopped { color: var(--muted); }
 .badge { display: inline-block; margin-left: .5rem; padding: 0 .4rem; border-radius: 4px; background: var(--band); font-size: .8rem; font-weight: 600; }
 .report { border-top: 1px solid var(--line); margin-top: 1rem; padding-top: .5rem; }
 .report + button { margin-top: 1rem; }

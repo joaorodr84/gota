@@ -2,9 +2,10 @@
 import { api } from '../api.js';
 import { h } from '../dom.js';
 import { t } from '../i18n.js';
+import { medicinesTab } from './med/medicines.js';
 import { prescriptionsTab } from './med/prescriptions.js';
 
-const TABS = { prescriptions: prescriptionsTab };
+const TABS = { medicines: medicinesTab, prescriptions: prescriptionsTab };
 
 export async function medicationView(ctx) {
   const { person, tab } = ctx;

@@ -287,3 +287,42 @@ test('a prescription guide is saved once, sealed, and its codes stay out of the 
 test('a lab report is not accepted as a guide', { skip }, async () => {
   assert.equal((await call(ana, 'POST', '/api/guides/parse', { body: affideaPdf() })).status, 422);
 });
+
+const exemplamina = {
+  name: 'Exemplamina', strength: '20 mg', unitsPerPackage: 28, unitsAtHome: 10,
+  schedule: { kind: 'daily', breakfast: 1, dinner: 0.5 },
+};
+const medication = async (cookie, person) => (await call(cookie, 'GET', `/api/people/${person.id}/medication`)).json;
+
+test('medicines are saved, linked to guide items and keep the date they were counted', { skip }, async () => {
+  const person = await newPerson(ana, 'Pessoa Medicada');
+  const made = await call(ana, 'POST', `/api/people/${person.id}/medicines`, { body: exemplamina });
+  assert.equal(made.status, 201);
+  await call(ana, 'POST', `/api/people/${person.id}/guides`, { body: guidePdf({ number: '0000000000000000002' }) });
+
+  let data = await medication(ana, person);
+  assert.equal(data.prescriptions[0].items[0].medicineId, made.json.id);
+  assert.equal(data.prescriptions[0].items[1].medicineId, null);
+  const counted = data.medicines[0].atHome;
+  assert.equal(counted.units, 10);
+
+  const path = `/api/medicines/${made.json.id}`;
+  await call(ana, 'PATCH', path, { body: { ...exemplamina, notes: 'nota', schedule: { kind: 'daily', breakfast: 2 } } });
+  data = await medication(ana, person);
+  assert.deepEqual(data.medicines[0].atHome, counted);
+  assert.equal(data.medicines[0].changes.length, 1);
+
+  await call(ana, 'PATCH', path, { body: { ...exemplamina, inUse: false } });
+  assert.ok((await medication(ana, person)).medicines[0].stoppedOn);
+
+  const other = await signIn('rui', 'another-long-password');
+  assert.equal((await call(other, 'PATCH', path, { body: exemplamina })).status, 404);
+  assert.equal((await call(other, 'DELETE', path)).status, 404);
+  for (const bad of [{ ...exemplamina, name: ' ' }, { ...exemplamina, unitsAtHome: -1 }, { ...exemplamina, schedule: { kind: 'daily' } }]) {
+    assert.equal((await call(ana, 'PATCH', path, { body: bad })).status, 400);
+  }
+  assert.equal((await call(ana, 'DELETE', path)).status, 204);
+  data = await medication(ana, person);
+  assert.equal(data.medicines.length, 0);
+  assert.equal(data.prescriptions[0].items[0].medicineId, null);
+});

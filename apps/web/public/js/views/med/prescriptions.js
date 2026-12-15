@@ -1,6 +1,8 @@
 import { api } from '../../api.js';
 import { h } from '../../dom.js';
 import { formatDate, t } from '../../i18n.js';
+import { title } from '../../meds.js';
+import { addFromItem } from './medicines.js';
 
 /** Reads a guide, shows what was read, and saves it only when the user says so. */
 function guideUpload({ person, redraw }) {
@@ -45,7 +47,8 @@ function guideUpload({ person, redraw }) {
   );
 }
 
-function card(prescription, { redraw }) {
+function card(prescription, { redraw, data }) {
+  const medicineOf = (item) => data.medicines.find((m) => m.id === item.medicineId);
   return h('section', { class: 'panel' },
     h('h2', {}, `${formatDate(prescription.issuedOn)} · ${prescription.doctor || t('noDoctor')}`),
     h('p', { class: 'muted' }, `${t('prescriptionNumber')}: ${prescription.number || '—'}`),
@@ -53,7 +56,10 @@ function card(prescription, { redraw }) {
       h('thead', {}, h('tr', {}, h('th', {}, t('medicine')), h('th', {}, t('packages')), h('th', {}, t('validUntil')))),
       h('tbody', {}, prescription.items.map((item) =>
         h('tr', {},
-          h('td', {}, item.description, item.instructions && h('div', { class: 'muted' }, item.instructions)),
+          h('td', {}, item.description, item.instructions && h('div', { class: 'muted' }, item.instructions),
+            medicineOf(item)
+              ? h('div', { class: 'muted' }, t('linkedTo', { name: title(medicineOf(item)) }))
+              : h('button', { onclick: () => addFromItem(prescription.id, item) }, t('addAsMedicine'))),
           h('td', {}, String(item.packages)),
           h('td', {}, formatDate(item.validUntil)),
         ),

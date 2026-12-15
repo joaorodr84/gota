@@ -18,6 +18,7 @@ Open work is listed in [TODO.md](TODO.md).
   them.
 - A person can be made the default, and the app opens on them.
 - A Medication page reads a prescription guide PDF and saves the prescription and its medicines.
+- Medicines can be added by hand or from a prescription line, with a schedule and the units at home.
 
 ## 2026-12-15
 
