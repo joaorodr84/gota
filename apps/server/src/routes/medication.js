@@ -4,7 +4,7 @@ import { extractPages, isGuide, parseGuide } from '@gota/parsers';
 import { transaction } from '../db.js';
 import { HttpError, readBody, readJson, send } from '../http.js';
 import * as input from '../medication-input.js';
-import { medicationStore } from '../medication-store.js';
+import { medicationStore, moveMedication } from '../medication-store.js';
 import { context, open, openJson, sealJson } from '../sealed.js';
 import { readMedicationWorkbook } from '../workbook.js';
 import { ownPerson } from './people.js';
@@ -349,7 +349,27 @@ export function medicationRoutes({ pool, fileKey }) {
     send(response, 201, counts);
   }
 
+  // For a spreadsheet or guide imported into the wrong person. All of it moves, or none of it.
+  async function moveAll({ request, response, user, params }) {
+    const from = await ownPerson(pool, user, params.id);
+    const { to: target } = await readJson(request);
+    if (!Number.isInteger(target)) throw new HttpError(400, 'bad_request');
+    const to = await ownPerson(pool, user, target);
+    if (to.id === from.id) throw new HttpError(400, 'bad_request');
+    const moved = await transaction(pool, async (db) => {
+      // Always in the same order, so two moves in opposite directions cannot wait on each other.
+      await db.query('select 1 from person where id = any($1) order by id for update', [[from.id, to.id]]);
+      const there = await medicationStore(fileKey, user, to).list(db, 'prescription');
+      const incoming = await medicationStore(fileKey, user, from).list(db, 'prescription');
+      // The same prescription twice would count its packages twice.
+      if (incoming.some((p) => there.some((q) => sameNumber(p, q)))) throw new HttpError(409, 'already_saved');
+      return moveMedication(db, fileKey, user, from, to);
+    });
+    send(response, 200, moved);
+  }
+
   return [
+    ['POST', '/api/people/:id/medication/move', moveAll],
     ['POST', '/api/workbook/parse', previewWorkbook],
     ['POST', '/api/people/:id/workbook', saveWorkbook],
     ['PUT', '/api/people/:id/health-number', setHealthNumber],

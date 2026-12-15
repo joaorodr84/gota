@@ -4,7 +4,7 @@ import { formatDate, t } from '../../i18n.js';
 import { scheduleText } from './medicines.js';
 
 /** Shows what the workbook holds; only the ticked entries are saved. */
-export function importTab({ person }) {
+export function importTab({ person, people, data }) {
   const message = h('p', { class: 'error', role: 'alert' });
   const done = h('p', { class: 'ok', role: 'status' });
   const preview = h('div', {});

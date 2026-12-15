@@ -412,3 +412,42 @@ test('a workbook is previewed and saved once', { skip }, async () => {
   const other = await signIn('rui', 'another-long-password');
   assert.equal((await call(other, 'POST', `/api/people/${person.id}/workbook`, { body: preview.json })).status, 404);
 });
+
+test('all of a person\'s medication moves to another person together, or not at all', { skip }, async () => {
+  const wrong = await newPerson(ana, 'Pessoa Errada');
+  const right = await newPerson(ana, 'Pessoa Certa');
+  const made = await call(ana, 'POST', `/api/people/${wrong.id}/medicines`, { body: exemplamina });
+  const pdf = guidePdf({ number: '0000000000000000009' });
+  const saved = await call(ana, 'POST', `/api/people/${wrong.id}/guides`, { body: pdf });
+  const prescription = (await medication(ana, wrong)).prescriptions[0];
+  const line = prescription.items[0];
+  await call(ana, 'POST', `/api/people/${wrong.id}/visits`, {
+    body: { date: '2026-01-10', items: [{ prescriptionId: saved.json.id, itemId: line.id, packages: 1 }] },
+  });
+  const before = await medication(ana, wrong);
+
+  const move = (cookie, from, to) => call(cookie, 'POST', `/api/people/${from.id}/medication/move`, { body: { to: to.id } });
+  const other = await signIn('rui', 'another-long-password');
+  assert.equal((await move(other, wrong, right)).status, 404);
+  assert.equal((await move(ana, wrong, wrong)).status, 400);
+  assert.equal((await call(ana, 'POST', `/api/people/${wrong.id}/medication/move`, { body: {} })).status, 400);
+
+  // A prescription the target already has stops the whole move.
+  const clash = await newPerson(ana, 'Pessoa Repetida');
+  await call(ana, 'POST', `/api/people/${clash.id}/guides`, { body: pdf });
+  assert.equal((await move(ana, wrong, clash)).status, 409);
+  assert.equal((await medication(ana, wrong)).medicines.length, 1);
+  assert.equal((await medication(ana, clash)).medicines.length, 0);
+
+  const moved = await move(ana, wrong, right);
+  assert.deepEqual(moved.json, { medicine: 1, prescription: 1, visit: 1 });
+  const after = await medication(ana, right);
+  assert.deepEqual(after.medicines, before.medicines);
+  assert.deepEqual(after.prescriptions, before.prescriptions);
+  assert.deepEqual(after.visits, before.visits);
+  const empty = await medication(ana, wrong);
+  assert.equal(empty.medicines.length + empty.prescriptions.length + empty.visits.length, 0);
+  // The sealed guide opens for the new person.
+  assert.deepEqual((await call(ana, 'GET', `/api/prescriptions/${saved.json.id}/file`)).bytes, pdf);
+  assert.equal(made.status, 201);
+});

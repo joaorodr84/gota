@@ -32,6 +32,9 @@ Open work is listed in [TODO.md](TODO.md).
 - Comparisons can be opened from the report list, show the time between reports, fit a phone and print cleanly.
 - Scanned reports can be read with OCR and saved after checking each value against the page.
 - Optional daily email when medication needs attention.
+- A person's medication (prescriptions, medicines, visits and guides) can be moved to another person
+  from the Import tab, after confirming what will move. It refuses if the other person already has a
+  prescription with the same number.
 
 ## 2026-12-15
 
