@@ -1,3 +1,4 @@
+import { clientAddressReader } from './client-address.js';
 import { HttpError, send } from './http.js';
 import { authRoutes, currentUser } from './routes/auth.js';
 import { medicationRoutes } from './routes/medication.js';
@@ -17,8 +18,8 @@ const SECURITY_HEADERS = {
 // Longer than a healthy query takes, shorter than a platform waits before it gives up on a check.
 const HEALTH_TIMEOUT_MS = 2000;
 
-export async function createApp({ pool, fileKey, allowedHosts, secureCookies = false, log = console.error }) {
-  const options = { pool, fileKey, secureCookies };
+export async function createApp({ pool, fileKey, allowedHosts, secureCookies = false, trustedProxies = [], log = console.error }) {
+  const options = { pool, fileKey, secureCookies, clientAddress: clientAddressReader(trustedProxies) };
   const routes = [...authRoutes(options), ...peopleRoutes(options), ...reportRoutes(options), ...medicationRoutes(options)].map(
     ([method, pattern, handler, flags = {}]) => ({
       method,

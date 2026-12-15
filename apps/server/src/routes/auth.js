@@ -3,7 +3,10 @@ import { HttpError, readJson, send } from '../http.js';
 import { ownPerson } from './people.js';
 
 const SESSION_DAYS = 7;
+// One name is locked after 5 wrong passwords. One address gets 20, more than a household sharing a
+// connection will make by mistake and fewer than a script guessing across many names would need.
 const MAX_FAILURES = 5;
+const MAX_ADDRESS_FAILURES = 20;
 const LOCK_MINUTES = 15;
 export const MIN_PASSWORD = 10;
 // The same names as the check in migrations/002_theme.sql and the styles in the web app.
@@ -26,27 +29,50 @@ export async function currentUser(pool, request) {
   return rows[0] ?? null;
 }
 
-export function authRoutes({ pool, secureCookies }) {
-  // Kept in memory: a restart clears it, which only the person at the machine can do.
-  const failures = new Map();
+export function authRoutes({ pool, secureCookies, clientAddress = (request) => request.socket.remoteAddress ?? 'unknown' }) {
   // Checked for unknown users too, so the answer takes as long either way.
   const decoy = hashPassword(newToken());
+
+  // The lock lives in Postgres: kept in memory, a restart would clear it, and on a host anyone can
+  // make the server restart by crashing it. The name is cut short so a stranger cannot fill the
+  // table with long made-up names; rows past their lock are removed as failures come in.
+  async function lockedFor(userKey, addressKey) {
+    const { rows } = await pool.query(
+      'select key, failures from login_failure where key = any($1) and lock_until > now()',
+      [[userKey, addressKey]],
+    );
+    return rows.some((row) => row.failures >= (row.key === userKey ? MAX_FAILURES : MAX_ADDRESS_FAILURES));
+  }
+
+  async function recordFailure(keys) {
+    await pool.query('delete from login_failure where lock_until <= now()');
+    for (const key of keys) {
+      await pool.query(
+        `insert into login_failure (key, failures, lock_until) values ($1, 1, now() + make_interval(mins => $2))
+         on conflict (key) do update set
+           failures = case when login_failure.lock_until > now() then login_failure.failures + 1 else 1 end,
+           lock_until = now() + make_interval(mins => $2)`,
+        [key, LOCK_MINUTES],
+      );
+    }
+  }
 
   async function login({ request, response }) {
     const { username, password } = await readJson(request);
     if (typeof username !== 'string' || typeof password !== 'string') throw new HttpError(400, 'bad_request');
     const name = username.trim().toLowerCase();
-    const entry = failures.get(name);
-    if (entry?.count >= MAX_FAILURES && Date.now() < entry.until) throw new HttpError(429, 'too_many_attempts');
+    const userKey = `user:${name.slice(0, 100)}`;
+    const addressKey = `ip:${clientAddress(request)}`;
+    if (await lockedFor(userKey, addressKey)) throw new HttpError(429, 'too_many_attempts');
 
     const { rows } = await pool.query('select id, password_hash from app_user where username = $1', [name]);
     const ok = await verifyPassword(password, rows[0]?.password_hash ?? (await decoy));
     if (!rows[0] || !ok) {
-      const count = entry && Date.now() < entry.until ? entry.count + 1 : 1;
-      failures.set(name, { count, until: Date.now() + LOCK_MINUTES * 60_000 });
+      await recordFailure([userKey, addressKey]);
       throw new HttpError(401, 'wrong_login');
     }
-    failures.delete(name);
+    // Only the name is cleared: a success must not wipe what the address has earned.
+    await pool.query('delete from login_failure where key = $1', [userKey]);
     const token = newToken();
     await pool.query('delete from session where expires_at <= now()');
     await pool.query(`insert into session values ($1, $2, now() + make_interval(days => $3))`, [

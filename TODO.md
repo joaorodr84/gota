@@ -25,7 +25,6 @@ Every item has a `[P1]`–`[P4]` tag, assigned when it is added. **P1** do next 
 
 Gota will be hosted. Order, risks and open questions: [docs/hosting-plan.md](docs/hosting-plan.md). Nothing is deployed until the P1 items are done and GOTA-87 has passed.
 
-- **GOTA-73 · [P1]** The login lock is in memory and resets on restart ([docs/storage-and-security.md](docs/storage-and-security.md)): move it to Postgres, and also limit by client address, read from the proxy's header only when the request comes from the proxy.
 - **GOTA-74 · [P1]** Today `npm run user -- add` is the only way in; keep it that way (no public sign-up) and say so in a test. Add two-factor sign-in (TOTP) with recovery codes, required for every account once hosted. Longer minimum password.
 - **GOTA-75 · [P1]** Where `GOTA_FILE_KEY`, the database password and the mail password live on the host (not in git, not in the image, file permissions `600`), who holds a copy, and `npm run rekey`: re-seal every PDF and every medication record under a new key, tested on invented data. Losing the key loses the data.
 - **GOTA-76 · [P1]** Extends GOTA-59: a scheduled encrypted dump sent off the host (a second provider, in the EU), kept for a set number of days, with a monthly restore into a scratch database that checks row counts. The file key is backed up separately from the dump. A failed backup raises an alert (GOTA-81).

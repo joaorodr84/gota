@@ -119,3 +119,5 @@ the image. It has not been built yet, because Docker is not installed on the dev
 The production compose file (`docker-compose.prod.yml`) ties the pieces together as a database, the server and a Caddy proxy, with only the proxy reachable from outside. Like the image, it has not been run yet (GOTA-71).
 
 The proxy's Caddyfile gets the certificate automatically, redirects HTTP to HTTPS, adds Strict-Transport-Security (one year, without `includeSubDomains` or `preload`) and removes the `Server` header. It does not repeat the three policy headers the Node server already sends. Caddy has not been run yet, so the file is only checked as text (GOTA-72).
+
+The sign-in lock moved from memory to a Postgres table, so a restart no longer clears it, and a second counter now locks one client address after 20 failures whatever names it tries. The address is the connection's own unless the connection comes from a proxy listed in `GOTA_TRUSTED_PROXIES`, in which case the last `X-Forwarded-For` entry is used. The new database tests ran against a local Postgres in their own schema; the older `server.test.js` was not run (GOTA-73).

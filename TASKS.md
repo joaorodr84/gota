@@ -25,7 +25,6 @@ git log --oneline | grep -oE 'GOTA-[0-9]+' | sort -t- -k2 -n | tail -1
 | GOTA-62 | P3 | Keep the scanned PDF with a report read by OCR | open | — |
 | GOTA-63 | P3 | Read more of a scanned page | open | — |
 | GOTA-64 | P3 | Show what changed when a new prescription arrives | open | — |
-| GOTA-73 | P1 | Keep the sign-in lock in the database and see the real client address | open | — |
 | GOTA-74 | P1 | Close registration and add two-factor sign-in | open | — |
 | GOTA-75 | P1 | Keep secrets on the host and rotate the file key | open | — |
 | GOTA-76 | P1 | Scheduled off-site encrypted backups with a tested restore | open | — |
@@ -45,6 +44,7 @@ git log --oneline | grep -oE 'GOTA-[0-9]+' | sort -t- -k2 -n | tail -1
 
 | ID | Pri | Task | Status | Date | Commit |
 | --- | --- | --- | --- | --- | --- |
+| GOTA-73 | P1 | Keep the sign-in lock in the database and see the real client address | done | 2026-12-15 | — |
 | GOTA-72 | P1 | HTTPS and security headers through a reverse proxy | done | 2026-12-15 | — |
 | GOTA-71 | P1 | A production compose file: database, server and proxy | done | 2026-12-15 | — |
 | GOTA-69 | P1 | A container image for the server | done | 2026-12-15 | — |

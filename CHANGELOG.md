@@ -94,6 +94,13 @@ Open work is listed in [TODO.md](TODO.md).
   68rem to 96rem, and the side padding increases on large screens. Paragraphs
   keep their readable line length, charts scale to the new width, and printing
   is unchanged.
+- The sign-in lock is kept in the database, so restarting the server no
+  longer clears it. A name is still locked for 15 minutes after 5 wrong
+  passwords, and now one client address is also locked for 15 minutes after 20
+  failed sign-ins, whatever names it tries. Behind the proxy, the real address
+  is read from the proxy's forwarded-address header only when the request comes
+  from a trusted proxy (set with `GOTA_TRUSTED_PROXIES`), so a client cannot
+  pick its own address.
 
 ## 2026-12-14
 

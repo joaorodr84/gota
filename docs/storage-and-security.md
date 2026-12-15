@@ -18,7 +18,7 @@ Flags are computed when shown, so changing the chosen reference never rewrites r
 
 | Risk | Protection |
 | --- | --- |
-| Another person using the app | Login; passwords hashed with scrypt; five wrong attempts lock a name for 15 minutes; each user sees only their own people |
+| Another person using the app | Login; passwords hashed with scrypt; five wrong attempts lock a name, and twenty lock an address, for 15 minutes, kept in the database; each user sees only their own people |
 | Another website or device reaching it | Listens on `127.0.0.1`; `Host` header checked; session cookie is HttpOnly and SameSite=Strict; changes need a header other sites cannot send |
 | Malicious text in a PDF | The page builds elements, never markup, and allows no inline or external code |
 | A stolen database dump | PDFs are AES-256-GCM encrypted with a key kept outside the database; passwords and sessions are stored only as hashes |
@@ -54,7 +54,7 @@ option code or the PDFs.
 ## Before it goes anywhere else
 
 Serving it to other devices needs HTTPS (`GOTA_SECURE_COOKIES=1`, `GOTA_ALLOWED_HOSTS`) and a
-fresh look at this page. The login lock is kept in memory, so it resets when the server restarts.
+fresh look at this page. The login lock is kept in the database, so a restart does not clear it. The address is the connection's own, or the last X-Forwarded-For entry when the connection comes from a range in `GOTA_TRUSTED_PROXIES`.
 
 ## Other people's data
 

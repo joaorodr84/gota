@@ -51,6 +51,8 @@ services:
       HOST: 0.0.0.0
       GOTA_ALLOWED_HOSTS: ${GOTA_DOMAIN:?set GOTA_DOMAIN in prod.env}
       GOTA_SECURE_COOKIES: "1"
+      # X-Forwarded-For is believed only from the proxy, whose address is fixed by the subnet below.
+      GOTA_TRUSTED_PROXIES: 172.28.0.0/24
     # frontend for the proxy; backend for the database. Mail (GOTA-82) needs the frontend's way out.
     networks: [frontend, backend]
     depends_on:
@@ -89,6 +91,11 @@ services:
 
 networks:
   frontend:
+    # A fixed range, so GOTA_TRUSTED_PROXIES can name it. Only the proxy and the server are on it,
+    # and only the proxy publishes a port, so nothing else can send from inside this range.
+    ipam:
+      config:
+        - subnet: 172.28.0.0/24
   backend:
     # No route out of this network: the database can talk to the server and to nothing else.
     internal: true
