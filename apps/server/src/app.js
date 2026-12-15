@@ -14,6 +14,9 @@ const SECURITY_HEADERS = {
   'cross-origin-resource-policy': 'same-origin',
 };
 
+// Longer than a healthy query takes, shorter than a platform waits before it gives up on a check.
+const HEALTH_TIMEOUT_MS = 2000;
+
 export async function createApp({ pool, fileKey, allowedHosts, secureCookies = false, log = console.error }) {
   const options = { pool, fileKey, secureCookies };
   const routes = [...authRoutes(options), ...peopleRoutes(options), ...reportRoutes(options), ...medicationRoutes(options)].map(
@@ -26,7 +29,31 @@ export async function createApp({ pool, fileKey, allowedHosts, secureCookies = f
   );
   const files = await loadStatic();
 
+  // True only when the database answers in time. The reason it fails is never sent: the answer
+  // is for a machine, and a stranger reading it should learn nothing.
+  async function databaseAnswers() {
+    let timer;
+    try {
+      await Promise.race([
+        pool.query('select 1'),
+        new Promise((_, reject) => {
+          timer = setTimeout(() => reject(new Error('timeout')), HEALTH_TIMEOUT_MS);
+        }),
+      ]);
+      return true;
+    } catch {
+      return false;
+    } finally {
+      clearTimeout(timer);
+    }
+  }
+
   async function handle(request, response) {
+    // Before the Host check on purpose: Docker and the platform probe by container address, which
+    // is not a public name. It is safe because it reads nothing and answers with no body.
+    if (request.url === '/health' && (request.method === 'GET' || request.method === 'HEAD')) {
+      return send(response, (await databaseAnswers()) ? 200 : 503);
+    }
     // A website that points its own name at this machine sends that name here.
     if (!allowedHosts.includes(request.headers.host)) throw new HttpError(421, 'wrong_host');
     const url = new URL(request.url, 'http://localhost');

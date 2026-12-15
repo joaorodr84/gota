@@ -106,3 +106,7 @@ provider is not meant to see the data, but the limit of sealed columns is accept
 of `GOTA_FILE_KEY` is held offline by the owner. The legal basis is the GDPR household exemption
 (article 2(2)(c)), recorded as the owner's reasoning and not as legal advice; it ends if anyone
 outside the household gets an account (GOTA-68).
+
+The first piece of code for it is a `/health` endpoint that answers only 200 or 503 with an empty
+body and is handled before the Host check, so the platform can probe by container address without
+widening the allow-list (GOTA-70).

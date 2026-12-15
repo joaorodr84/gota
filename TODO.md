@@ -26,7 +26,6 @@ Every item has a `[P1]`–`[P4]` tag, assigned when it is added. **P1** do next 
 Gota will be hosted. Order, risks and open questions: [docs/hosting-plan.md](docs/hosting-plan.md). Nothing is deployed until the P1 items are done and GOTA-87 has passed.
 
 - **GOTA-69 · [P1]** `Dockerfile` and `.dockerignore`: Node 22 slim, production dependencies only, runs as a non-root user, no `.env`, `data/` or `user-data/` in the image. The container's health check uses GOTA-70.
-- **GOTA-70 · [P1]** `GET /health`: answers 200 only when the database answers, returns no data and no version detail. Used by Docker and the uptime check.
 - **GOTA-71 · [P1]** `docker-compose.prod.yml`: database (not published on any port), server (`HOST=0.0.0.0` inside the container network only) and proxy; `restart: unless-stopped`, health checks, log rotation, volumes for the database and the proxy's certificates. `GOTA_FILE_KEY` comes from the host, never from the image.
 - **GOTA-72 · [P1]** Caddy in front: automatic HTTPS, redirect from HTTP, HSTS, `Content-Security-Policy`, `X-Content-Type-Options`, `Referrer-Policy`. Set `GOTA_SECURE_COOKIES=1` and `GOTA_ALLOWED_HOSTS`, and trust `X-Forwarded-Proto` only from the proxy. Test: the cookie is `Secure`, and a wrong `Host` is refused.
 - **GOTA-73 · [P1]** The login lock is in memory and resets on restart ([docs/storage-and-security.md](docs/storage-and-security.md)): move it to Postgres, and also limit by client address, read from the proxy's header only when the request comes from the proxy.

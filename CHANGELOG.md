@@ -80,6 +80,9 @@ Open work is listed in [TODO.md](TODO.md).
   imported one is deleted.
 - Imported reports are marked as such in the report list and have no PDF to
   download. Earlier results listed in the file are not imported.
+- The server answers `GET /health` (and `HEAD`) so a hosting platform can check
+  that Gota is running. It replies 200 when the database responds within 2
+  seconds and 503 otherwise, always with an empty body, so it reveals no data.
 
 ### Changed
 
