@@ -373,3 +373,11 @@ test('pharmacy visits cannot take more than was prescribed and leave with their 
   await call(ana, 'DELETE', `/api/prescriptions/${prescription.json.id}`);
   assert.equal((await medication(ana, person)).visits.length, 0);
 });
+
+test('how early to warn is saved in the account, within limits', { skip }, async () => {
+  assert.equal((await call(ana, 'GET', '/api/me')).json.warnDays, 14);
+  assert.equal((await call(ana, 'PATCH', '/api/me', { body: { warnDays: 7, maxMonths: 3 } })).status, 200);
+  const { json } = await call(ana, 'GET', '/api/me');
+  assert.deepEqual([json.warnDays, json.maxMonths], [7, 3]);
+  assert.equal((await call(ana, 'PATCH', '/api/me', { body: { warnDays: 500 } })).status, 400);
+});

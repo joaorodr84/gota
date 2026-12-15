@@ -21,6 +21,7 @@ Open work is listed in [TODO.md](TODO.md).
 - Medicines can be added by hand or from a prescription line, with a schedule and the units at home.
 - Prescriptions can be typed and edited, and show the packages left and whether they have expired.
 - Each pharmacy visit can be recorded in a few taps, and corrected later.
+- A To do list shows when to go to the pharmacy or ask for a new prescription, and why.
 
 ## 2026-12-15
 

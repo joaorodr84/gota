@@ -8,7 +8,7 @@ const select = (options, value, onchange) => {
   return element;
 };
 
-export function settingsView({ theme, setTheme, redraw }) {
+export function settingsView({ theme, setTheme, redraw, warnDays, maxMonths, setReminders }) {
   const message = h('p', { class: 'error', role: 'alert' });
   const themes = select(
     [['gota', t('themeGota')], ['dark', t('themeDark')], ['light', t('themeLight')]],
@@ -29,11 +29,25 @@ export function settingsView({ theme, setTheme, redraw }) {
     setLanguage(element.value);
     redraw();
   });
+  const setting = (field, value, min, max) => {
+    const input = h('input', { type: 'number', min, max, step: 1, value });
+    input.addEventListener('change', async () => {
+      message.textContent = '';
+      try {
+        await setReminders({ [field]: Number(input.value) });
+      } catch (error) {
+        message.textContent = t(error.message);
+      }
+    });
+    return input;
+  };
   return [
     h('h1', {}, t('settings')),
     h('div', { class: 'panel stack' },
       h('label', {}, t('theme'), themes),
       h('label', {}, t('language'), languages),
+      h('label', {}, t('warnDays'), setting('warnDays', warnDays, 0, 90)),
+      h('label', {}, t('maxMonths'), setting('maxMonths', maxMonths, 1, 12)),
       message,
     ),
   ];

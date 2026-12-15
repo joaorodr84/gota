@@ -12,7 +12,7 @@ import { settingsView } from './views/settings.js';
 
 const VIEWS = { results: resultsView, reports: reportsView, add: addView, medication: medicationView, people: peopleView, settings: settingsView, account: accountView };
 const root = document.getElementById('app');
-const state = { username: null, theme: 'gota', people: [], personId: null, defaultPersonId: null };
+const state = { username: null, theme: 'gota', people: [], personId: null, defaultPersonId: null, warnDays: 14, maxMonths: 2 };
 let drawing = 0;
 
 // "#/results/12" is the results page showing report 12; "#/results/12/7" compares it with 7.
@@ -67,6 +67,12 @@ async function render() {
       state.defaultPersonId = (await api('PATCH', '/me', { json: { defaultPersonId: id } })).defaultPersonId;
       render();
     },
+    warnDays: state.warnDays,
+    maxMonths: state.maxMonths,
+    setReminders: async (json) => {
+      const { warnDays, maxMonths } = await api('PATCH', '/me', { json });
+      Object.assign(state, { warnDays, maxMonths });
+    },
     setTheme: async (theme) => applyTheme((await api('PATCH', '/me', { json: { theme } })).theme),
     refreshPeople,
     selectPerson: (id) => (state.personId = id),
@@ -96,6 +102,8 @@ async function start() {
     const me = await api('GET', '/me');
     state.username = me.username;
     state.defaultPersonId = me.defaultPersonId;
+    state.warnDays = me.warnDays;
+    state.maxMonths = me.maxMonths;
     state.personId = null;
     applyTheme(me.theme);
     await refreshPeople();

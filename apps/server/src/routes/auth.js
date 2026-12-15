@@ -18,7 +18,8 @@ export async function currentUser(pool, request) {
   const token = tokenOf(request);
   if (!token) return null;
   const { rows } = await pool.query(
-    `select u.id, u.username, u.theme, u.default_person_id as "defaultPersonId" from session s join app_user u on u.id = s.user_id
+    `select u.id, u.username, u.theme, u.default_person_id as "defaultPersonId",
+       u.warn_days as "warnDays", u.max_months as "maxMonths" from session s join app_user u on u.id = s.user_id
      where s.token_hash = $1 and s.expires_at > now()`,
     [sha256(token)],
   );
@@ -62,7 +63,8 @@ export function authRoutes({ pool, secureCookies }) {
     send(response, 204, undefined, { 'set-cookie': cookie('', 0, secureCookies) });
   }
 
-  const account = ({ username, theme, defaultPersonId }) => ({ username, theme, defaultPersonId });
+  const account = ({ username, theme, defaultPersonId, warnDays, maxMonths }) =>
+    ({ username, theme, defaultPersonId, warnDays, maxMonths });
 
   async function me({ response, user }) {
     send(response, 200, account(user));
@@ -83,11 +85,17 @@ export function authRoutes({ pool, secureCookies }) {
       if (body.defaultPersonId !== null) await ownPerson(pool, user, body.defaultPersonId);
       next.defaultPersonId = body.defaultPersonId;
     }
-    await pool.query('update app_user set theme = $1, default_person_id = $2 where id = $3', [
-      next.theme,
-      next.defaultPersonId,
-      user.id,
-    ]);
+    for (const [field, min, max] of [['warnDays', 0, 90], ['maxMonths', 1, 12]]) {
+      if (!(field in body)) continue;
+      if (!Number.isInteger(body[field]) || body[field] < min || body[field] > max) {
+        throw new HttpError(400, 'bad_number');
+      }
+      next[field] = body[field];
+    }
+    await pool.query(
+      'update app_user set theme = $1, default_person_id = $2, warn_days = $3, max_months = $4 where id = $5',
+      [next.theme, next.defaultPersonId, next.warnDays, next.maxMonths, user.id],
+    );
     send(response, 200, account(next));
   }
 

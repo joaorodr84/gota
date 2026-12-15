@@ -54,3 +54,98 @@ export const openLines = (data, today) =>
     })))
     .filter((line) => line.left > 0 && !isExpired(line.item, today))
     .sort((a, b) => a.item.validUntil.localeCompare(b.item.validUntil));
+
+const DAY = 86_400_000;
+const at = (iso) => Date.parse(`${iso}T00:00:00Z`);
+export const addDays = (iso, days) => new Date(at(iso) + days * DAY).toISOString().slice(0, 10);
+export const daysBetween = (from, to) => Math.round((at(to) - at(from)) / DAY);
+
+/** Units in one package of this line: what its guide said, else what the medicine says. */
+const packageSize = (medicine, item) => item.units ?? medicine.unitsPerPackage ?? null;
+
+/**
+ * Units at home today: the last count, less what was taken since, plus what visits brought home
+ * after it. Null when nothing was counted, or a collected package has no known size.
+ */
+export function unitsAtHome(data, medicine, today) {
+  if (!medicine.atHome) return null;
+  const rate = perDay(medicine.schedule);
+  const { units, on, recordedAt } = medicine.atHome;
+  // A visit on the day of the count is added only if it was written down after it.
+  const later = data.visits
+    .filter((v) => v.date > on || (v.date === on && v.recordedAt > recordedAt))
+    .sort((a, b) => a.date.localeCompare(b.date));
+  let stock = units;
+  let day = on;
+  const eat = (until) => {
+    stock = Math.max(0, stock - rate * Math.max(0, daysBetween(day, until)));
+    day = until;
+  };
+  for (const visit of later) {
+    for (const line of visit.items) {
+      const item = data.prescriptions.find((p) => p.id === line.prescriptionId)?.items.find((i) => i.id === line.itemId);
+      if (item?.medicineId !== medicine.id) continue;
+      const size = packageSize(medicine, item);
+      if (size === null) return null;
+      eat(visit.date);
+      stock += line.packages * size;
+    }
+  }
+  eat(today);
+  return stock;
+}
+
+/**
+ * How long one medicine lasts. `homeUntil` is when what is at home runs out; `runOut` adds the
+ * packages that will be needed before their prescription expires, taking the soonest to expire
+ * first. Packages not needed by then are `spare`: they are lost unless collected early. Leaving
+ * them out errs early, which is the safe side.
+ */
+export function forecast(data, medicine, today) {
+  const rate = perDay(medicine.schedule);
+  const lines = openLines(data, today).filter((line) => line.item.medicineId === medicine.id);
+  const left = lines.reduce((sum, line) => sum + line.left, 0);
+  const home = unitsAtHome(data, medicine, today);
+  const base = { rate, lines, left, home };
+  if (rate === 0 || home === null) return { ...base, homeUntil: null, runOut: null, spare: [] };
+
+  const until = (units) => addDays(today, Math.floor(units / rate + 1e-9));
+  let cover = home;
+  const spare = [];
+  for (const line of lines) {
+    const size = packageSize(medicine, line.item);
+    if (size === null) return { ...base, homeUntil: until(home), runOut: null, spare: [], sizeMissing: true };
+    let unused = 0;
+    for (let i = 0; i < line.left; i += 1) {
+      if (until(cover) <= line.item.validUntil) cover += size;
+      else unused += 1;
+    }
+    if (unused > 0) spare.push({ packages: unused, validUntil: line.item.validUntil });
+  }
+  const usable = left - spare.reduce((sum, s) => sum + s.packages, 0);
+  return { ...base, homeUntil: until(home), runOut: until(cover), usable, spare };
+}
+
+/**
+ * What needs doing for one person, soonest first. `date` is the day to act: the run-out or expiry
+ * date less the days of warning.
+ */
+export function actions(data, today, warnDays) {
+  const list = [];
+  for (const medicine of data.medicines.filter((m) => m.inUse)) {
+    const f = forecast(data, medicine, today);
+    const add = (type, date, more = {}) => list.push({ type, date, medicine, forecast: f, ...more });
+    if (f.rate > 0 && f.home === null) add('count', today);
+    else if (f.sizeMissing) add('size', today);
+    else if (f.rate > 0) {
+      if (f.usable > 0) add('pharmacy', addDays(f.homeUntil, -warnDays), { until: f.homeUntil });
+      add('renew', addDays(f.runOut, -warnDays), { until: f.runOut });
+    }
+    for (const line of f.lines) {
+      if (daysBetween(today, line.item.validUntil) <= warnDays) {
+        add('expiring', today, { until: line.item.validUntil, packages: line.left });
+      }
+    }
+  }
+  return list.sort((a, b) => a.date.localeCompare(b.date) || title(a.medicine).localeCompare(title(b.medicine)));
+}
