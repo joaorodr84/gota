@@ -155,3 +155,31 @@ The update routine is now written down and partly automated (GOTA-86). `.github/
 The first security review is done and written down (GOTA-87), and it closes the hosting series except for the steps only the owner can take. It was a manual read of sign-in, sessions, two-factor, the Host and cookie checks, headers, every route that takes an id, uploads, SQL, static files, logs, export and delete, and the Docker and workflow files. Two things were fixed. Changing the password and deleting the account (GOTA-83) asked for the password with no failure counting, so a stolen session could guess it at hash speed; both now use the sign-in lock, moved out of `auth.js` into `src/login-lock.js` with the same thresholds (5 failures per name, 15 minutes, kept in Postgres). The headers gained `Cross-Origin-Opener-Policy: same-origin`. A new lock test in `account.test.js` and a header test in `health.test.js` cover both. What was accepted is written in `docs/storage-and-security.md`: person name, birth date and beneficiary number are plain columns (sealing them is cheap and left as the owner's decision, not put to them yet; sealing them now was rejected because it changes search and display), sessions last 7 days without renewal, `DATABASE_URL` needs `?sslmode=require` over the public internet, a botnet can still get past a per-name lock, and one key covers PDFs and TOTP secrets. With `TEST_DATABASE_URL` set, 59 database tests pass with 0 skipped and `server.test.js` passes 23 of 23 on a scratch schema; without a database the server suite is 94 passed and 64 skipped, parsers 26, web 45. It was not run against staging (none exists), it was reviewed only by the author of the code, and the `/security-review` command was not run, since its diff would be only these fixes.
 
 The page showed the text "falsefalse" at the top-left of every screen (GOTA-88). `main.js` built the page with `root.replaceChildren(stagingBanner && h(...), alertsLate && h(...), ..., people.length > 0 && picker)`, and `replaceChildren` turns a skipped `condition && element` into the text "false"; the two banners came from GOTA-80 and GOTA-82, so with both off two falses were printed. The same pattern printed a stray "false" in `views/import.js` (an import already saved), `views/med/import.js` (workbook preview with no warnings) and `views/med/prescriptions.js` (guide preview with no warnings). `h` already dropped these values, which is why only `replaceChildren` calls were affected. `dom.js` gained `present` and `replaceWith(parent, ...children)`, which drop false, null and undefined, and the four call sites use it. Adding `.filter(Boolean)` at each site was rejected because it is easy to forget the next time, and changing `replaceChildren` globally is not ours to do. The new `apps/web/test/dom.test.js` has 3 tests, one of which fails if those four views stop using the helper; the web suite passes 48 of 48. It was missed because no test renders the page and nobody looked at it with the banners off. It was not verified in a browser.
+
+## Era 13 — Bulk medication changes and a wider page (15 December 2026)
+
+Three small tasks landed together, two about medication and one about the page, apart from the
+hosting work of Era 12. Medication is sealed per person (see Era 10), so the usual fixes do not work:
+a sealed value is bound to its person, so handing a row to another person cannot be a change of one
+column.
+
+A person's medication can be moved to another person (GOTA-66). Every medicine, prescription with
+its guide PDF, and visit is opened as the old person's and sealed again as the new one's, in one
+transaction with both people locked in id order. Rows keep their ids, so the links between them (an
+item's medicine, a visit line's prescription) stay true without being rewritten. It is all or
+nothing, and it is refused when the other person already has a prescription with the same number,
+because the same prescription twice would count its packages twice. The panel is on the Import tab and
+asks first, saying how many of each will move. Moving one item at a time was not built: the request
+was for the whole import to go to the right person.
+
+A person's medication can also be deleted in one step (GOTA-67), from the same tab, behind a
+confirmation with the counts. Visits, prescriptions and medicines go in one transaction, and the
+health service number stays, because it belongs to the person and not to the medication.
+
+The page now uses a wider screen (GOTA-65): the page and header are capped at 96rem instead of 68rem,
+with side padding growing from 1rem to at most 2rem. Paragraphs keep their own 70-character cap so
+text stays readable, and removing the cap was rejected because rows and charts would stretch on a
+very wide monitor. It was not looked at in a browser.
+
+The server tests for the move and the deletion have never run: no Docker was available, and the only
+reachable Postgres held real data, which those tests erase. The parser and web tests pass.
