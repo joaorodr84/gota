@@ -45,5 +45,40 @@ lists those it was made under and a restore refuses a file from a newer Gota.
 The tables are read from the database catalog, so one added later is included without a change
 here. Code: [apps/server/src/backup/](../apps/server/src/backup/).
 
-Not yet here: sending the file off the host, keeping it a set number of days, and the monthly
-restore check (GOTA-76).
+## Off the host (GOTA-76)
+
+A backup on the same machine as the database is lost with it. `npm run backup:send` makes one and
+sends it to a **second provider, in the EU**, apart from the host:
+
+```sh
+GOTA_BACKUP_S3_ENDPOINT=https://s3.<region>.<provider>.example   # any S3-compatible storage
+GOTA_BACKUP_S3_BUCKET=...  GOTA_BACKUP_S3_REGION=...
+GOTA_BACKUP_S3_ACCESS_KEY=...  GOTA_BACKUP_S3_SECRET_KEY=...     # a key that may only write this bucket
+GOTA_BACKUP_S3_PREFIX=gota                                      # optional
+GOTA_BACKUP_KEEP_DAYS=30                                        # default 30
+GOTA_BACKUP_DIR=/mnt/backups                                    # instead of S3: a folder
+```
+
+| Command | What it does | Run it |
+| --- | --- | --- |
+| `npm run backup:send` | Makes a backup, uploads it, checks the storage lists it at the same size, then deletes the ones older than `GOTA_BACKUP_KEEP_DAYS` | every day |
+| `npm run backup:check` | Fetches the newest backup and restores it into a scratch schema: every row count must match and every sealed value must open with `GOTA_FILE_KEY` | once a month |
+| `npm run backup:status` | Fails when there is no backup or the newest is older than 36 hours (`GOTA_BACKUP_MAX_AGE_HOURS`) | every hour, from the uptime check |
+
+- **Nothing older is deleted until the new one is confirmed**, and the newest three are never
+  deleted whatever their age, so a long outage cannot empty the storage.
+- Every command exits 1 on any failure and prints the reason (never a value, never what the storage
+  sent back). A scheduler that mails or messages on a non-zero exit is the failure alert; wiring it
+  is GOTA-81, and `backup:status` is what catches a schedule that silently stopped.
+- **The schedule** is the platform's own cron (a job that runs `node apps/server/bin/offsite.js send` in the server
+  image; the npm scripts read a `.env` file that the container does not have) or, on a VPS, the host's: `0 3 * * * docker compose -f docker-compose.prod.yml --env-file prod.env run --rm server node apps/server/bin/offsite.js send`.
+  The job needs the same variables as the server plus the storage's. Which of the two applies is
+  settled when the host is (GOTA-68); nothing here depends on it.
+- **Give the storage key the least it needs**: write and list and delete in one bucket, nothing
+  else, and no other use. The files are encrypted before they leave, so the storage never holds
+  anything readable, but a leaked key could still delete them. Turn on the provider's object
+  versioning or retention lock if it has one: it covers a deleted backup.
+- Deleted data leaves the backups when they age out: at most `GOTA_BACKUP_KEEP_DAYS` days (GOTA-83).
+- The signing for S3 is written here, not taken from an SDK, and checked against Amazon's published
+  test vector and a stand-in server. It has **not yet been run against a real provider**: do the
+  first `backup:send` and `backup:check` by hand and read the result before relying on it.

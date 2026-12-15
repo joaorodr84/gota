@@ -24,7 +24,6 @@ Every item has a `[P1]`–`[P4]` tag, assigned when it is added. **P1** do next 
 
 Gota will be hosted. Order, risks and open questions: [docs/hosting-plan.md](docs/hosting-plan.md). Nothing is deployed until the P1 items are done and GOTA-87 has passed.
 
-- **GOTA-76 · [P1]** Extends GOTA-59: a scheduled encrypted dump sent off the host (a second provider, in the EU), kept for a set number of days, with a monthly restore into a scratch database that checks row counts. The file key is backed up separately from the dump. A failed backup raises an alert (GOTA-81).
 - **GOTA-77 · [P2]** Cap the size of an upload (PDF, scan, workbook), of a request body and of the time the parsers and OCR may take, and the number of parses at once, so one large file cannot stop the server. Each limit has a test and a stated number.
 - **GOTA-78 · [P2]** CI on every push: `npm test`, and a build of the image from GOTA-69. A failing check blocks the merge to `main`. Fixtures stay invented; nothing real is ever uploaded to CI.
 - **GOTA-79 · [P2]** A push to `main` builds the image, runs the migrations, starts the new version and checks `/health`; if it fails, the old image stays. `npm run release` and the `VERSION` file name the tag that was deployed. Migrations that cannot be undone are called out in the commit body.
