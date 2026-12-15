@@ -19,6 +19,16 @@ Open work is listed in [TODO.md](TODO.md).
   and history still cover all reports.
 - Each report in the report list has a "See results" link that opens it on the
   results page.
+- A "Compare with report" picker beside "Show" puts two reports side by side,
+  the older on the left, listing every test found in either, with a dash where
+  one lacks it. Each side shows its value, flag and the limits it was judged
+  against, following the page's reference choice, and only an out-of-range side
+  is coloured.
+
+### Changed
+
+- The reference selector on the results page, formerly labelled "Compare with",
+  is now "Reference limits", so it isn't mistaken for comparing reports.
 
 ## 2026-12-14
 

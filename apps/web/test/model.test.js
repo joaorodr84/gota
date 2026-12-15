@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { flagFor } from '../../parsers/src/engine.js';
 import { CATALOG } from '../../parsers/src/catalog.js';
-import { buildTests, gaugePositions, GROUPS, groupTests } from '../public/js/model.js';
+import { buildTests, compareReports, gaugePositions, GROUPS, groupTests } from '../public/js/model.js';
 
 const result = (reportId, over) => ({ reportId, test: 'alt', specimen: 'blood', number: 40, text: null, comparator: null, unit: 'U/L', low: 10, high: 49, ...over });
 const history = {
@@ -40,6 +40,16 @@ test('one report shows its own values, and only its tests', () => {
   const older = buildTests(more, { default: 'range:7', tests: {} }, flagFor, 1);
   assert.deepEqual(older.map((t) => [t.id, t.current.value, t.current.flag]), [['alt', 40, 'high']]);
   assert.equal(older[0].series.length, 2);
+});
+
+test('two reports are compared test by test, with a gap where one lacks it', () => {
+  const more = { ...history, results: [...history.results, result(2, { test: 'ast' })] };
+  const tests = buildTests(more, { default: 'range:7', tests: {} }, flagFor);
+  const rows = compareReports(tests, [1, 2]).map((t) => [t.id, t.sides.map((m) => m && [m.value, m.flag]), t.out]);
+  assert.deepEqual(rows, [
+    ['alt', [[40, 'high'], [45, 'high']], true],
+    ['ast', [null, [40, 'normal']], false],
+  ]);
 });
 
 test('results in another unit stay out of the series', () => {

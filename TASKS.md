@@ -16,13 +16,13 @@ git log --oneline | grep -oE 'GOTA-[0-9]+' | sort -t- -k2 -n | tail -1
 | ID | Pri | Task | Status | Commit |
 | --- | --- | --- | --- | --- |
 | GOTA-24 | P3 | Read scanned reports (images with no text), with every value confirmed by hand | open | — |
-| GOTA-28 | P2 | Compare two reports on the results page | open | — |
 | GOTA-29 | P2 | Settings page: theme (Gota, Dark, Light) and language | open | — |
 
 ## Done
 
 | ID | Pri | Task | Status | Date | Commit |
 | --- | --- | --- | --- | --- | --- |
+| GOTA-28 | P2 | Compare two reports on the results page | done | 2026-12-15 | — |
 | GOTA-27 | P2 | Show one specific report on the results page | done | 2026-12-15 | — |
 | GOTA-26 | P2 | Document the report data JSON with a schema and an invented example | done | 2026-12-15 | — |
 | GOTA-25 | P1 | Keep the user-data folder out of the repository | done | 2026-12-15 | — |

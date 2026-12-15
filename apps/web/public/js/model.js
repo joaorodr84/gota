@@ -59,6 +59,19 @@ export function buildTests(history, choice, flagFor, reportId = null) {
   });
 }
 
+/**
+ * The tests found in either of two reports, with one side per report in the order asked for,
+ * null where a report lacks the test. Takes what buildTests made of the whole history.
+ */
+export function compareReports(tests, reportIds) {
+  return tests.flatMap((test) => {
+    const sides = reportIds.map((id) => test.measurements.find((m) => m.reportId === id) ?? null);
+    if (sides.every((m) => m === null)) return [];
+    const out = sides.some((m) => m?.flag === 'high' || m?.flag === 'low');
+    return { ...test, sides, out };
+  });
+}
+
 export function groupTests(tests) {
   const order = (id) => GROUPS.findIndex(([, pattern]) => pattern.test(id));
   return GROUPS.map(([key], index) => [key, tests.filter((test) => order(test.id) === index)]).filter(

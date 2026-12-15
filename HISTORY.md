@@ -47,4 +47,4 @@ Eight more reports showed that one lab changes its layout over the years: a hist
 
 ## Era 5 — Looking at one report (15 December 2026)
 
-The results page only showed the latest value of each test. It can now show one report, picked on the page or from the report list, listing only that report's tests while the trend and history still cover them all. The choice is kept in the address by replacing it, so open rows stay open (GOTA-27).
+The results page only showed the latest value of each test. It can now show one report, picked on the page or from the report list, listing only that report's tests while the trend and history still cover them all. The choice is kept in the address by replacing it, so open rows stay open (GOTA-27). Two reports can also be put side by side, the older on the left, each value shown with the limits it was judged against and only the out-of-range side coloured (GOTA-28).

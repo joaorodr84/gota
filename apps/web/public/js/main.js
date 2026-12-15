@@ -13,7 +13,7 @@ const root = document.getElementById('app');
 const state = { username: null, people: [], personId: null };
 let drawing = 0;
 
-// "#/results/12" is the results page showing report 12.
+// "#/results/12" is the results page showing report 12; "#/results/12/7" compares it with 7.
 const route = () => location.hash.slice(2).split('/');
 const page = () => (route()[0] in VIEWS ? route()[0] : 'results');
 const person = () => state.people.find((p) => p.id === state.personId) ?? state.people[0] ?? null;
@@ -44,6 +44,7 @@ async function render() {
   const content = await VIEWS[name]({
     person: person(),
     reportId: Number(route()[1]) || null,
+    otherId: Number(route()[2]) || null,
     people: state.people,
     username: state.username,
     refreshPeople,

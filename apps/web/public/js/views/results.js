@@ -3,7 +3,7 @@ import { chart } from '../chart.js';
 import { h } from '../dom.js';
 import { formatDate, formatNumber, language, t } from '../i18n.js';
 import { gauge, sparkline } from '../marks.js';
-import { buildTests, groupTests, LABS } from '../model.js';
+import { buildTests, compareReports, groupTests, LABS } from '../model.js';
 import { CATALOG } from '../../shared/catalog.js';
 import { flagFor } from '../../shared/engine.js';
 
@@ -52,7 +52,7 @@ function detail(test, history, choice, change) {
   ];
 }
 
-export async function resultsView({ person, goAdd, reportId }) {
+export async function resultsView({ person, goAdd, reportId, otherId }) {
   if (!person) {
     return [h('h1', {}, t('results')), h('p', {}, t('noResults')), h('button', { class: 'primary', onclick: goAdd }, t('addReports'))];
   }
@@ -64,7 +64,10 @@ export async function resultsView({ person, goAdd, reportId }) {
   let choice = history.person.referenceChoice;
   let onlyOut = false;
   // An address kept from another person, or from a deleted report, shows the latest instead.
-  let only = history.reports.some((r) => r.id === reportId) ? reportId : null;
+  const known = (id) => history.reports.some((r) => r.id === id);
+  let only = known(reportId) ? reportId : null;
+  // The report beside it. There is never one without `only`.
+  let other = only !== null && otherId !== only && known(otherId) ? otherId : null;
   const open = new Set();
   const body = h('div', {});
 
@@ -79,9 +82,18 @@ export async function resultsView({ person, goAdd, reportId }) {
     save();
   };
 
+  // One side of a comparison: each value keeps the limits it was judged against in view.
+  const side = (m) => {
+    if (!m) return h('td', { class: 'muted', title: t('notInReport') }, '—');
+    const out = m.flag === 'high' || m.flag === 'low';
+    return h('td', { class: out ? 'value is-out' : 'value' },
+      `${shown(m)} ${unit(m)}`, flag(m),
+      h('div', { class: 'limits muted' }, limitText(m.limits), m.limits.fallback && ` (${t('fallback')})`),
+    );
+  };
+
   function row(test) {
     const name = CATALOG[test.id][language];
-    const m = test.current;
     const expanded = open.has(test.id);
     const toggle = h('button', {
       class: 'test-name',
@@ -93,29 +105,46 @@ export async function resultsView({ person, goAdd, reportId }) {
       },
       'data-test': test.id,
     }, name);
+    const m = test.current;
+    const cells = test.sides
+      ? [h('td', {}, toggle), test.sides.map(side)]
+      : [
+          h('td', {}, toggle),
+          h('td', { class: 'value' }, `${shown(m)} ${unit(m)}`, flag(m)),
+          h('td', { class: 'gauge-cell' }, gauge(m, `${name}: ${shown(m)}, ${t('limits')} ${limitText(m.limits)}`)),
+          h('td', { class: 'spark-cell' }, sparkline(test.series)),
+          only === null && h('td', { class: 'date-cell muted' }, formatDate(m.date)),
+        ];
+    const columns = test.sides ? 3 : only === null ? 5 : 4;
     return [
-      h('tr', { class: test.out ? 'is-out' : null },
-        h('td', {}, toggle),
-        h('td', { class: 'value' }, `${shown(m)} ${unit(m)}`, flag(m)),
-        h('td', { class: 'gauge-cell' }, gauge(m, `${name}: ${shown(m)}, ${t('limits')} ${limitText(m.limits)}`)),
-        h('td', { class: 'spark-cell' }, sparkline(test.series)),
-        only === null && h('td', { class: 'date-cell muted' }, formatDate(m.date)),
-      ),
-      expanded && h('tr', { class: 'detail' }, h('td', { colspan: only === null ? 5 : 4 }, detail(test, history, choice, changeTest))),
+      // In a comparison each side is marked on its own, not the whole row.
+      h('tr', { class: test.out && !test.sides ? 'is-out' : null }, cells),
+      expanded && h('tr', { class: 'detail' }, h('td', { colspan: columns }, detail(test, history, choice, changeTest))),
     ];
   }
 
+  // Older report on the left, whichever picker chose it.
+  const pair = () => history.reports.filter((r) => r.id === only || r.id === other);
+
+  const heading = () =>
+    other !== null
+      ? h('tr', {}, h('th', {}, t('testName')), pair().map((r) => h('th', {}, label(r))))
+      : h('tr', {},
+          h('th', {}, t('testName')), h('th', {}, t(only === null ? 'latest' : 'value')), h('th', {}, t('position')),
+          h('th', { class: 'spark-cell' }, t('trend')), only === null && h('th', { class: 'date-cell' }, t('date')),
+        );
+
   function draw() {
-    const tests = buildTests(history, choice, flagFor, only).filter((test) => !onlyOut || test.out);
+    const built = other === null
+      ? buildTests(history, choice, flagFor, only)
+      : compareReports(buildTests(history, choice, flagFor), pair().map((r) => r.id));
+    const tests = built.filter((test) => !onlyOut || test.out);
     body.replaceChildren(
       ...groupTests(tests).flatMap(([group, list]) => [
         h('h2', {}, t(group)),
         h('div', { class: 'sheet' },
-          h('table', { class: 'overview' },
-            h('thead', {}, h('tr', {},
-              h('th', {}, t('testName')), h('th', {}, t(only === null ? 'latest' : 'value')), h('th', {}, t('position')),
-              h('th', { class: 'spark-cell' }, t('trend')), only === null && h('th', { class: 'date-cell' }, t('date')),
-            )),
+          h('table', { class: other === null ? 'overview' : 'comparison' },
+            h('thead', {}, heading()),
             h('tbody', {}, list.map(row)),
           ),
         ),
@@ -131,21 +160,40 @@ export async function resultsView({ person, goAdd, reportId }) {
   );
   select.value = choice.default;
   const named = history.reports.map((r) => `${formatDate(r.collectedOn)} · ${LABS[r.lab]}`);
+  // Two reports of one day and lab are told apart by their file.
+  function label(report) {
+    const i = history.reports.indexOf(report);
+    return named.indexOf(named[i]) === named.lastIndexOf(named[i]) ? named[i] : `${named[i]} · ${report.fileName}`;
+  }
+  // Newest first.
+  const reportOptions = () => history.reports.map((r) => h('option', { value: r.id }, label(r))).reverse();
   const picker = h('select', {
     onchange: () => {
       only = Number(picker.value) || null;
-      // Kept in the address without a `hashchange`, so open rows stay open.
-      window.history.replaceState(null, '', only === null ? '#/results' : `#/results/${only}`);
-      draw();
+      if (only === null || other === only) other = null;
+      choose();
     },
-  },
-    h('option', { value: '' }, t('latestAll')),
-    // Newest first. Two reports of one day and lab are told apart by their file.
-    history.reports.map((r, i) =>
-      h('option', { value: r.id }, named.indexOf(named[i]) === named.lastIndexOf(named[i]) ? named[i] : `${named[i]} · ${r.fileName}`),
-    ).reverse(),
-  );
-  picker.value = only ?? '';
+  }, h('option', { value: '' }, t('latestAll')), reportOptions());
+  const against = h('select', {
+    onchange: () => {
+      other = Number(against.value) || null;
+      // Comparing from the latest of everything starts from the newest other report.
+      if (other !== null && only === null) only = history.reports.findLast((r) => r.id !== other).id;
+      choose();
+    },
+  }, h('option', { value: '' }, t('nothing')), reportOptions());
+  const showChoice = () => {
+    picker.value = only ?? '';
+    against.value = other ?? '';
+    for (const option of against.options) option.disabled = option.value !== '' && Number(option.value) === only;
+  };
+  function choose() {
+    showChoice();
+    // Kept in the address without a `hashchange`, so open rows stay open.
+    window.history.replaceState(null, '', ['#/results', only, other].filter(Boolean).join('/'));
+    draw();
+  }
+  showChoice();
   const first = history.reports[0].collectedOn;
   const last = history.reports.at(-1).collectedOn;
   draw();
@@ -156,7 +204,8 @@ export async function resultsView({ person, goAdd, reportId }) {
       : t('summary', { count: history.reports.length, from: formatDate(first), to: formatDate(last) })),
     h('div', { class: 'row' },
       h('label', {}, t('show'), picker),
-      h('label', {}, t('compareWith'), select),
+      history.reports.length > 1 && h('label', {}, t('compareWith'), against),
+      h('label', {}, t('limits'), select),
       h('label', { class: 'inline' }, h('input', { type: 'checkbox', onchange: (e) => { onlyOut = e.target.checked; draw(); } }), t('onlyOut')),
     ),
     body,

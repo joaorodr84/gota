@@ -56,7 +56,8 @@ th, td { padding: .55rem .75rem; border-bottom: 1px solid var(--line); vertical-
 .sheet { background: var(--surface); border: 1px solid var(--line); border-radius: 10px; overflow-x: auto; }
 .sheet tr:last-child td { border-bottom: 0; }
 td.value { white-space: nowrap; font-weight: 600; }
-tr.is-out td.value { color: var(--out); }
+tr.is-out td.value, td.value.is-out { color: var(--out); }
+.limits { font-weight: 400; font-size: .85rem; }
 .flag { display: inline-block; margin-left: .4rem; padding: 0 .4rem; border-radius: 4px; background: var(--out-soft); color: var(--out); font-size: .8rem; font-weight: 600; }
 .test-name { background: none; border: 0; padding: 0; color: inherit; font-weight: 400; text-align: left; text-decoration: underline; text-decoration-color: var(--line); text-underline-offset: 4px; }
 .test-name[aria-expanded='true'] { font-weight: 800; }
@@ -88,6 +89,8 @@ svg { display: block; overflow: visible; }
 .panel > h2:first-child { margin-top: 0; }
 .drop p { margin-inline: auto; }
 table.overview { table-layout: fixed; min-width: 34rem; }
+table.comparison { table-layout: fixed; }
+table.comparison > tbody > tr > td:first-child:not([colspan]) { overflow-wrap: anywhere; }
 table.overview > thead th:nth-child(1) { width: 21%; }
 table.overview > thead th:nth-child(2) { width: 24%; }
 table.overview > thead th:nth-child(3) { width: 33%; }
