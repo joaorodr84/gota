@@ -17,13 +17,13 @@ git log --oneline | grep -oE 'GOTA-[0-9]+' | sort -t- -k2 -n | tail -1
 | --- | --- | --- | --- | --- |
 | GOTA-56 | P3 | Install Gota on a phone as a web app | open | — |
 | GOTA-57 | P4 | Native mobile app | open | — |
-| GOTA-49 | P4 | Email or phone alerts | open | — |
 | GOTA-47 | P4 | Look up medicines in Infarmed's database | open | — |
 
 ## Done
 
 | ID | Pri | Task | Status | Date | Commit |
 | --- | --- | --- | --- | --- | --- |
+| GOTA-49 | P4 | Email or phone alerts | done | 2026-12-15 | — |
 | GOTA-24 | P3 | Read scanned reports (images with no text), with every value confirmed by hand | done | 2026-12-15 | — |
 | GOTA-32 | P3 | Make the comparison easier to reach, read on a phone and print | done | 2026-12-15 | — |
 | GOTA-46 | P3 | Mark medication changes on the blood result charts | done | 2026-12-15 | — |

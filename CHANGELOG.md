@@ -31,6 +31,7 @@ Open work is listed in [TODO.md](TODO.md).
 - Result charts can mark when medicines started, stopped or changed.
 - Comparisons can be opened from the report list, show the time between reports, fit a phone and print cleanly.
 - Scanned reports can be read with OCR and saved after checking each value against the page.
+- Optional daily email when medication needs attention.
 
 ## 2026-12-15
 

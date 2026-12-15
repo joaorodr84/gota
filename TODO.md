@@ -11,6 +11,5 @@ Every item has a `[P1]`–`[P4]` tag, assigned when it is added. **P1** do next 
 ## Backlog
 
 - **GOTA-47 · [P4]** Fill in a medicine from Infarmed's database instead of typing it. Parked until its price and terms of use are confirmed in writing with Infarmed.
-- **GOTA-49 · [P4]** Email or phone alerts for the forecast dates. Parked: the calendar export (GOTA-45) is enough for now, and alerts need Gota running on a machine that is always on.
 - **GOTA-56 · [P3]** Installable web app over HTTPS. First decide where the server runs. See [docs/mobile.md](docs/mobile.md). Needs GOTA-55.
 - **GOTA-57 · [P4]** Parked until the installable web app (GOTA-56) proves not enough. See [docs/mobile.md](docs/mobile.md).
