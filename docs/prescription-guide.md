@@ -56,7 +56,8 @@ text and are removed.
 | `software` | Margin line | Version number |
 | `items` | The table | One per numbered row |
 
-The access code, the option code and the two QR codes are **not read** (see Privacy).
+The access code (`accessCode`, 6 digits) and the option code (`optionCode`, 4 digits) are read,
+because the message to a pharmacy needs them. The two QR codes are not read (see Privacy).
 
 ## An item
 
@@ -110,6 +111,8 @@ Decimals use a **point** (`€ 3.20`, `1.5 comprimidos`), unlike lab reports tha
   "prescriber": "Dr. Exemplo",
   "phone": null,
   "software": "2.4.0",
+  "accessCode": "000000",
+  "optionCode": "0000",
   "items": [
     {
       "line": 1,
@@ -131,8 +134,9 @@ Decimals use a **point** (`€ 3.20`, `1.5 comprimidos`), unlike lab reports tha
 
 ## Privacy
 
-- With the access code and the option code, a pharmacy can dispense the medicines. The QR codes are
-  the fallback for the same purpose. Gota does not read or export them.
+- With the access code and the option code, a pharmacy can dispense the medicines. Gota stores them
+  encrypted, shows them only in a prescription and in the pharmacy message the user asks for, and
+  leaves them out of exports and logs. The QR codes serve the same purpose and are not read.
 - The stored PDF still shows them, so it is encrypted like a lab report and never leaves the
   owner's account.
 - A list of medicines can reveal a diagnosis. It is health data, with the same rules as results.

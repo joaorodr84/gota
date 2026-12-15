@@ -31,6 +31,47 @@ Example with invented numbers: 56 units per package at 1.5 a day is 37 full days
 
 A prescription also stops at its validity date, so packages not collected by then do not count.
 
+## The spreadsheet it replaces
+
+The workbook in use today has these parts, and Gota should lose none of them:
+
+| Part | What it holds |
+| --- | --- |
+| Summary sheet | One row per medicine: units at breakfast, lunch, afternoon snack, dinner and bedtime; in use or not; notes; units per day; units per package; days a package lasts; what it is for |
+| One sheet per prescription | Date, doctor, reason, prescription number, access code, option code, and each medicine with packages left and validity |
+| Below each prescription | The text to email to the pharmacy, built by formulas |
+| Stock sheet | Packages left per medicine across prescriptions, the days they cover, and a colour for 0, 1 and 2 or more |
+
+What Gota should do better:
+
+- A package on an expired prescription must not count as stock (the workbook counts it).
+- No fixed number of prescriptions or of medicines per prescription.
+- Weekly, monthly and as-needed medicines, which a units-per-day division cannot express.
+- One list of medicines feeds both the stock and the printed table, so they cannot disagree.
+
+## The pharmacy message
+
+The user picks how many packages of each medicine to buy. Gota takes them from the prescription
+that expires first and writes the text to copy, grouped by prescription. Invented values:
+
+```text
+Maria Exemplo - 15/01/2030 - Dr. Exemplo - Medicação habitual
+Número de receita: 0000 0000 0000 0000 000
+Código de acesso e dispensa: 000000
+Código de direito de opção: 0000
+- 2x Exemplamina 20 mg (Marca Inventada)
+```
+
+It warns when a request is more than two months of treatment or more than the packages left.
+
+## The medication table
+
+A one-page PDF, in Portuguese, to take to a doctor or keep at home: the person's name, optionally
+the health service number, the date of the last change, and one row per medicine in use with the
+columns `Nome`, `Pequeno-almoço`, `Almoço`, `Lanche`, `Jantar`, `Deitar` and `Obs.`. Halves are
+written `1/2`, as-needed doses go in `Obs.` with `em S.O.S.`, and a weekly medicine spans the
+columns with `semanal`.
+
 ## Decided (15 December 2026)
 
 - Each pharmacy visit is recorded by the user; the app does not assume collection on schedule.

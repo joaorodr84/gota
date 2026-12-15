@@ -3,7 +3,7 @@
 Every task carries an ID of the form `GOTA-<n>`. IDs are assigned once, never reused, and never
 renumbered.
 
-**Next ID to assign: `GOTA-50`**
+**Next ID to assign: `GOTA-58`**
 
 If this file and history ever disagree, history wins:
 
@@ -15,6 +15,13 @@ git log --oneline | grep -oE 'GOTA-[0-9]+' | sort -t- -k2 -n | tail -1
 
 | ID | Pri | Task | Status | Commit |
 | --- | --- | --- | --- | --- |
+| GOTA-51 | P2 | Write the message to send to the pharmacy | open | — |
+| GOTA-52 | P2 | Make the medication table as a PDF | open | — |
+| GOTA-53 | P2 | Import an existing medication spreadsheet | open | — |
+| GOTA-54 | P3 | Write the request for a new prescription | open | — |
+| GOTA-55 | P3 | Make every screen work on a phone | open | — |
+| GOTA-56 | P3 | Install Gota on a phone as a web app | open | — |
+| GOTA-57 | P4 | Native mobile app | open | — |
 | GOTA-48 | P2 | Record each pharmacy visit | open | — |
 | GOTA-49 | P4 | Email or phone alerts | open | — |
 | GOTA-41 | P2 | Decide how medication data is protected in the database | open | — |
@@ -33,6 +40,7 @@ git log --oneline | grep -oE 'GOTA-[0-9]+' | sort -t- -k2 -n | tail -1
 
 | ID | Pri | Task | Status | Date | Commit |
 | --- | --- | --- | --- | --- | --- |
+| GOTA-50 | P2 | Plan the pharmacy message, medication table and phone app | done | 2026-12-15 | — |
 | GOTA-40 | P2 | Plan medication management and check for public APIs | done | 2026-12-15 | — |
 | GOTA-38 | P2 | Write the format spec for prescription guides | done | 2026-12-15 | — |
 | GOTA-37 | P3 | A stop-services agent | done | 2026-12-15 | — |
