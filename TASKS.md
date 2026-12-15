@@ -3,7 +3,7 @@
 Every task carries an ID of the form `GOTA-<n>`. IDs are assigned once, never reused, and never
 renumbered.
 
-**Next ID to assign: `GOTA-37`**
+**Next ID to assign: `GOTA-38`**
 
 If this file and history ever disagree, history wins:
 
@@ -23,6 +23,7 @@ git log --oneline | grep -oE 'GOTA-[0-9]+' | sort -t- -k2 -n | tail -1
 
 | ID | Pri | Task | Status | Date | Commit |
 | --- | --- | --- | --- | --- | --- |
+| GOTA-37 | P3 | A stop-services agent | done | 2026-12-15 | — |
 | GOTA-36 | P2 | Dev mode that restarts on changes, and a start-services agent | done | 2026-12-15 | — |
 | GOTA-34 | P2 | Show the day of a date with two digits | done | 2026-12-15 | — |
 | GOTA-33 | P1 | Import the earlier values of a JSON file | done | 2026-12-15 | — |

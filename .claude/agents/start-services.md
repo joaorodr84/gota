@@ -6,7 +6,8 @@ model: haiku
 ---
 
 You start Gota in dev mode — the real one, against the user's real database — and leave it running
-in the background for the user to use. You do not stop it when you're done.
+in the background for the user to use. You do not stop it when you're done; that's the
+`stop-services` agent's job.
 
 Run everything from the repository root. **Never print `.env`**, the database password or
 `GOTA_FILE_KEY`, and never edit or delete `.env`: with a new key the stored PDFs cannot be opened.
