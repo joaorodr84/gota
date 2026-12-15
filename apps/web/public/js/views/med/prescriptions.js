@@ -1,5 +1,5 @@
 import { api } from '../../api.js';
-import { h } from '../../dom.js';
+import { h, replaceWith } from '../../dom.js';
 import { formatDate, t } from '../../i18n.js';
 import { isExpired, localToday, packagesLeft, title } from '../../meds.js';
 import { addFromItem } from './medicines.js';
@@ -28,7 +28,7 @@ function guideUpload({ person, redraw }) {
     preview.replaceChildren();
     try {
       const guide = await api('POST', '/guides/parse', { file });
-      preview.replaceChildren(
+      replaceWith(preview,
         h('p', {}, t('guideFor', { name: guide.patientName ?? '?', date: guide.issuedOn ? formatDate(guide.issuedOn) : '?' })),
         h('ul', {}, guide.items.map((item) => h('li', {}, `${item.quantity ?? '?'} × ${item.description}`))),
         guide.warnings.length > 0 && h('ul', { class: 'warnings' }, guide.warnings.map((w) => h('li', {}, w))),

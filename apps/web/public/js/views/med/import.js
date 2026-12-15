@@ -1,5 +1,5 @@
 import { api } from '../../api.js';
-import { h } from '../../dom.js';
+import { h, replaceWith } from '../../dom.js';
 import { formatDate, t } from '../../i18n.js';
 import { scheduleText } from './medicines.js';
 
@@ -19,7 +19,7 @@ export function importTab({ person, people, data }) {
       `${m.key} · ${scheduleText(m.schedule)}${m.inUse ? '' : ` · ${t('stopped')}`}`));
     const scripts = prescriptions.map((p) => tick(p,
       `${formatDate(p.issuedOn)} · ${p.doctor || t('noDoctor')}: ${p.items.map((i) => `${i.packages} × ${i.description}`).join(', ')}`));
-    preview.replaceChildren(
+    replaceWith(preview,
       warnings.length > 0 && h('ul', { class: 'warnings' }, warnings.map((w) => h('li', {}, t(`import_${w.type}`, { name: w.name })))),
       h('h2', {}, t('tab_medicines')), ...meds.map((m) => m.element),
       h('h2', {}, t('tab_prescriptions')), ...scripts.map((s) => s.element),

@@ -12,5 +12,12 @@ function fill(element, attributes, children) {
   return element;
 }
 
+// What `h` leaves out, so `condition && element` can be written in a list of children.
+export const present = (children) => children.flat(Infinity).filter((c) => c !== null && c !== undefined && c !== false);
+
+// `replaceChildren` turns a `false` into the text "false", which is what showed above the menu
+// (GOTA-88). Anything that swaps in a list with a `condition && element` in it goes through here.
+export const replaceWith = (parent, ...children) => parent.replaceChildren(...present(children));
+
 export const h = (tag, attributes, ...children) => fill(document.createElement(tag), attributes, children);
 export const s = (tag, attributes, ...children) => fill(document.createElementNS(SVG, tag), attributes, children);

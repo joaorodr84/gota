@@ -1,5 +1,5 @@
 import { api, whenSignedOut } from './api.js';
-import { h } from './dom.js';
+import { h, replaceWith } from './dom.js';
 import { language, t } from './i18n.js';
 import { accountView } from './views/account.js';
 import { addView } from './views/add.js';
@@ -84,7 +84,7 @@ async function render() {
   // A slower, older page must not replace the one asked for since.
   if (turn !== drawing) return;
 
-  root.replaceChildren(
+  replaceWith(root,
     // Staging looks like the real thing on purpose, so it says what it is on every screen.
     state.environment === 'staging' && h('p', { class: 'environment-banner', role: 'note' }, t('stagingBanner')),
     state.alertsLate && h('p', { class: 'environment-banner', role: 'alert' }, t('alertsLate')),

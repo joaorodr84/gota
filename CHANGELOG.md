@@ -145,6 +145,12 @@ Open work is listed in [TODO.md](TODO.md).
   from a trusted proxy (set with `GOTA_TRUSTED_PROXIES`), so a client cannot
   pick its own address.
 
+### Fixed
+
+- The text "falsefalse" no longer appears at the top left of every page, and a stray "false" no
+  longer appears on the import screen after an import is saved, or on the workbook and guide
+  previews. Parts of a screen that are left out when they do not apply were being printed as text.
+
 ## 2026-12-14
 
 ### Added

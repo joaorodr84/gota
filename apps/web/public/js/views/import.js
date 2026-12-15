@@ -1,7 +1,7 @@
 // A report data file: everything in it is shown, and saved only once the user says they checked it.
 import { api } from '../api.js';
 import { NEW, samePatient } from '../batch.js';
-import { h } from '../dom.js';
+import { h, replaceWith } from '../dom.js';
 import { formatDate, formatNumber, language, t } from '../i18n.js';
 import { LABS } from '../model.js';
 import { limitText } from './results.js';
@@ -71,7 +71,7 @@ export function importPanel(file, { known, selectPerson, refreshPeople }) {
       h('option', { value: NEW }, t('newPerson', { name: preview.person.name })),
     );
     select.value = choice;
-    panel.replaceChildren(title,
+    replaceWith(panel, title,
       h('label', {}, t('person'), select),
       done === null && h('p', { class: 'error' }, t('importUnchecked')),
       ...preview.reports.map((r) => reportBlock(r, already(r))),
