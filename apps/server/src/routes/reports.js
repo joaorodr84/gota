@@ -6,15 +6,16 @@ import { HttpError, readBody, readJson, send } from '../http.js';
 import { checkImport, sameReport } from '../import.js';
 import { exportMedication } from './medication.js';
 import { ownPerson } from './people.js';
+import { LIMITS, ocrGate, readPdfPages } from '../limits.js';
 import { MAX_SCAN_PAGES, ocrPdf } from '../scan.js';
 
-export const MAX_PDF_BYTES = 10 * 1024 * 1024;
+export const MAX_PDF_BYTES = LIMITS.fileBytes;
 const PARSER_VERSION = '0.1.0';
 // Stands in the parser version of a report that came from a data file and has no PDF.
 const IMPORTED = 'import';
 // Old values imported from a later report's history column: only part of the report of that date.
 const EARLIER = 'import-earlier';
-const MAX_IMPORT_BYTES = 2 * 1024 * 1024;
+const MAX_IMPORT_BYTES = LIMITS.importBytes;
 
 async function readPdf(request) {
   const file = await readBody(request, MAX_PDF_BYTES);
@@ -22,8 +23,9 @@ async function readPdf(request) {
   let pages;
   try {
     // PDF.js takes over the memory it is given, so it gets a copy.
-    pages = await extractPages(pdfjs, new Uint8Array(file));
-  } catch {
+    pages = await readPdfPages(extractPages, pdfjs, new Uint8Array(file));
+  } catch (error) {
+    if (error instanceof HttpError) throw error;
     throw new HttpError(422, 'unreadable_pdf');
   }
   return { file, pages };
@@ -150,7 +152,7 @@ export function reportRoutes({ pool, fileKey }) {
   async function scan({ request, response }) {
     const { file, pages } = await readPdf(request);
     if (pages.length > MAX_SCAN_PAGES) throw new HttpError(422, 'too_many_pages');
-    const read = await ocrPdf(file, pages.length);
+    const read = await ocrGate.run(() => ocrPdf(file, pages.length));
     let parsed = null;
     try {
       parsed = parseReport(read.pages, { scanned: true });

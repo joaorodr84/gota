@@ -1,11 +1,13 @@
 export class HttpError extends Error {
-  constructor(status, code, extra) {
+  constructor(status, code, extra, headers) {
     super(code);
-    Object.assign(this, { status, code, extra });
+    Object.assign(this, { status, code, extra, headers });
   }
 }
 
 export async function readBody(request, limit) {
+  // Said up front: refused before a byte of a 2 GB upload is read. A lying header is caught below.
+  if (Number(request.headers['content-length']) > limit) throw new HttpError(413, 'too_large');
   const chunks = [];
   let size = 0;
   for await (const chunk of request) {

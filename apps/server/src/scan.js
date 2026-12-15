@@ -6,6 +6,7 @@
 // the user ticked against the page image.
 import { spawn } from 'node:child_process';
 import { HttpError } from './http.js';
+import { LIMITS } from './limits.js';
 
 /** Enough for print of 7 points and up; 200 lost decimal commas, 400 doubled the time. */
 const DPI = 300;
@@ -14,11 +15,12 @@ const VIEW_DPI = 100;
 export const MAX_SCAN_PAGES = 8;
 // Words closer than this, in PDF points, are one cell: a space is about 3, a column gap over 10.
 const WORD_GAP = 5;
+// One program on one page. The whole scan has its own, shorter-than-the-sum deadline (below).
 const TIMEOUT_MS = 90_000;
 
-const run = (command, args, input) =>
+const run = (command, args, input, timeout = TIMEOUT_MS) =>
   new Promise((resolve, reject) => {
-    const child = spawn(command, args, { stdio: ['pipe', 'pipe', 'ignore'], timeout: TIMEOUT_MS });
+    const child = spawn(command, args, { stdio: ['pipe', 'pipe', 'ignore'], timeout });
     const chunks = [];
     child.stdout.on('data', (chunk) => chunks.push(chunk));
     child.on('error', reject);
@@ -67,20 +69,28 @@ export function wordsFromTsv(tsv, dpi = DPI) {
 }
 
 /** Each page as words for the parsers and as a picture for the person checking them. */
-export async function ocrPdf(file, pageCount) {
+export async function ocrPdf(file, pageCount, { seconds = LIMITS.ocrSeconds } = {}) {
   const pages = [];
   const images = [];
+  // Without this, 8 pages x 3 programs x 90 seconds is 36 minutes of two programs at full speed.
+  const deadline = Date.now() + seconds * 1000;
+  const left = () => {
+    const ms = deadline - Date.now();
+    if (ms <= 0) throw new HttpError(422, 'took_too_long');
+    return Math.min(ms, TIMEOUT_MS);
+  };
   try {
     for (let page = 1; page <= pageCount; page += 1) {
       const one = ['-f', String(page), '-l', String(page)];
       // With no output name pdftoppm writes to its output, and "-" reads the PDF from its input.
-      const sharp = await run('pdftoppm', [...one, '-r', String(DPI), '-gray', '-png', '-'], file);
-      const tsv = await run('tesseract', ['stdin', 'stdout', '-l', 'por', '--psm', '4', 'tsv'], sharp);
-      const view = await run('pdftoppm', [...one, '-r', String(VIEW_DPI), '-gray', '-jpeg', '-'], file);
+      const sharp = await run('pdftoppm', [...one, '-r', String(DPI), '-gray', '-png', '-'], file, left());
+      const tsv = await run('tesseract', ['stdin', 'stdout', '-l', 'por', '--psm', '4', 'tsv'], sharp, left());
+      const view = await run('pdftoppm', [...one, '-r', String(VIEW_DPI), '-gray', '-jpeg', '-'], file, left());
       pages.push(wordsFromTsv(tsv.toString('utf8')));
       images.push(`data:image/jpeg;base64,${view.toString('base64')}`);
     }
   } catch (error) {
+    if (error instanceof HttpError) throw error;
     // Missing program or missing Portuguese language data: both are fixed by installing.
     if (error.code === 'ENOENT' || /tesseract failed/.test(error.message)) throw new HttpError(501, 'ocr_unavailable');
     throw new HttpError(422, 'unreadable_pdf');

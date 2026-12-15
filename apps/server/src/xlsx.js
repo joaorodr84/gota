@@ -2,10 +2,13 @@
 // sheet names and the value of each cell. Macros and formulas are never run; a formula's cell
 // gives the value the spreadsheet last saved.
 import { inflateRawSync } from 'node:zlib';
+import { LIMITS } from './limits.js';
 
 // A small upload can unpack to gigabytes; no part of a household's workbook is near this.
 const MAX_PART = 20 * 1024 * 1024;
 const MAX_PARTS = 500;
+// All parts together, because 500 parts of 20 MB each is 10 GB from a few hundred KB of zip.
+const MAX_TOTAL = LIMITS.workbookUnpackedBytes;
 
 /** The files in the zip, by name, each unpacked only when asked for. */
 function unzip(buffer) {
@@ -17,6 +20,7 @@ function unzip(buffer) {
   const count = buffer.readUInt16LE(end + 10);
   if (count > MAX_PARTS) throw new Error('too many parts');
   const parts = new Map();
+  let unpacked = 0;
   let at = buffer.readUInt32LE(end + 16);
   for (let i = 0; i < count; i += 1) {
     const method = buffer.readUInt16LE(at + 10);
@@ -27,9 +31,13 @@ function unzip(buffer) {
     parts.set(name, () => {
       const start = local + 30 + buffer.readUInt16LE(local + 26) + buffer.readUInt16LE(local + 28);
       const data = buffer.subarray(start, start + size);
-      if (method === 0) return data.toString('utf8');
-      if (method === 8) return inflateRawSync(data, { maxOutputLength: MAX_PART }).toString('utf8');
-      throw new Error('unknown compression');
+      let text;
+      if (method === 0) text = data.toString('utf8');
+      else if (method === 8) text = inflateRawSync(data, { maxOutputLength: MAX_PART }).toString('utf8');
+      else throw new Error('unknown compression');
+      unpacked += text.length;
+      if (unpacked > MAX_TOTAL) throw new Error('unpacks to too much');
+      return text;
     });
     at += 46 + nameLength + buffer.readUInt16LE(at + 30) + buffer.readUInt16LE(at + 32);
   }

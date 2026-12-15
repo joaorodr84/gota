@@ -5,8 +5,9 @@ import { test } from 'node:test';
 // No Docker or YAML parser here: the file is cut into its services by indentation and the rules that
 // would be easy to undo by accident are checked as text. `docker compose config` is the real check
 // and is run by CI (GOTA-78).
-const text = await readFile(new URL('../../../docker-compose.prod.yml', import.meta.url), 'utf8');
-const body = text.replace(/^\s*#.*$/gm, '');
+// Git on Windows checks the file out with CRLF line ends; the patterns below are written for LF.
+const text = (await readFile(new URL('../../../docker-compose.prod.yml', import.meta.url), 'utf8')).replace(/\r\n/g, '\n');
+const body = text.replace(/^[ \t]*#.*\n/gm, '');
 
 function service(name) {
   const servicesAt = body.indexOf('\nservices:\n');

@@ -42,6 +42,11 @@ Open work is listed in [TODO.md](TODO.md).
 - The Import tab on the Medication page has a "Delete all medication" panel, shown only when the
   person has something saved. After a confirmation that shows how many visits, prescriptions and
   medicines will go, it deletes them all at once. The health service number is kept.
+- Uploads and requests have limits: JSON up to 100 KB; a PDF, scan or workbook up to 10 MB; a
+  workbook may unpack to at most 40 MB; a PDF at most 40 pages; and the OCR of one scan at most 150
+  seconds.
+- A "busy" message (503) appears when another file is being read. Try again in a moment.
+- A "took too long" message (422) appears when a PDF takes more than 20 seconds to read.
 
 ## 2026-12-15
 

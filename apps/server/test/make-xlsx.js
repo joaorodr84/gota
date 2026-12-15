@@ -1,7 +1,7 @@
 // A workbook built in memory, so no test needs a real one. Every value used with it is invented.
 import { crc32, deflateRawSync } from 'node:zlib';
 
-function zip(files) {
+export function zip(files) {
   const local = [];
   const central = [];
   let offset = 0;

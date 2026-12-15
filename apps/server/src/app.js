@@ -84,7 +84,7 @@ export async function createApp({ pool, fileKey, allowedHosts, secureCookies = f
       if (error instanceof HttpError) {
         // An upload refused half way is still arriving: close instead of reading it.
         const headers = request.complete ? {} : { connection: 'close' };
-        return send(response, error.status, { error: error.code, ...error.extra }, headers);
+        return send(response, error.status, { error: error.code, ...error.extra }, { ...headers, ...error.headers });
       }
       // The message only: request bodies and query values can hold health data.
       log(`${request.method} failed: ${error.code ?? error.name}`);

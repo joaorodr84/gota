@@ -3,13 +3,14 @@ import * as pdfjs from 'pdfjs-dist/legacy/build/pdf.mjs';
 import { extractPages, isGuide, parseGuide } from '@gota/parsers';
 import { transaction } from '../db.js';
 import { HttpError, readBody, readJson, send } from '../http.js';
+import { LIMITS, parseGate, readPdfPages } from '../limits.js';
 import * as input from '../medication-input.js';
 import { medicationStore, moveMedication } from '../medication-store.js';
 import { context, open, openJson, sealJson } from '../sealed.js';
 import { readMedicationWorkbook } from '../workbook.js';
 import { ownPerson } from './people.js';
 
-const MAX_PDF_BYTES = 10 * 1024 * 1024;
+const MAX_PDF_BYTES = LIMITS.fileBytes;
 
 const plain = (value) => (value ?? '').normalize('NFD').replace(/\p{M}|\s/gu, '').toLowerCase();
 
@@ -49,8 +50,9 @@ async function readGuide(request) {
   if (!file.subarray(0, 5).equals(Buffer.from('%PDF-'))) throw new HttpError(415, 'not_a_pdf');
   let pages;
   try {
-    pages = await extractPages(pdfjs, new Uint8Array(file));
-  } catch {
+    pages = await readPdfPages(extractPages, pdfjs, new Uint8Array(file));
+  } catch (error) {
+    if (error instanceof HttpError) throw error;
     throw new HttpError(422, 'unreadable_pdf');
   }
   if (!isGuide(pages)) throw new HttpError(422, 'not_a_guide');
@@ -302,8 +304,10 @@ export function medicationRoutes({ pool, fileKey }) {
     const file = await readBody(request, MAX_PDF_BYTES);
     let read;
     try {
-      read = readMedicationWorkbook(file);
-    } catch {
+      // Inside the gate like a PDF: unpacking is synchronous work that holds the whole server.
+      read = await parseGate.run(async () => readMedicationWorkbook(file));
+    } catch (error) {
+      if (error instanceof HttpError) throw error;
       throw new HttpError(422, 'not_a_workbook');
     }
     send(response, 200, read);
@@ -312,7 +316,7 @@ export function medicationRoutes({ pool, fileKey }) {
   // What comes back from the preview is checked like anything typed in.
   async function saveWorkbook({ request, response, user, params }) {
     const person = await ownPerson(pool, user, params.id);
-    const body = await readJson(request, 2_000_000);
+    const body = await readJson(request, LIMITS.importBytes);
     if (!Array.isArray(body.medicines) || !Array.isArray(body.prescriptions)) throw new HttpError(400, 'bad_request');
     if (body.medicines.length > 500 || body.prescriptions.length > 500) throw new HttpError(400, 'bad_request');
     const medicines = body.medicines.map((m) => ({
