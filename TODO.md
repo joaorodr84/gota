@@ -10,7 +10,6 @@ Every item has a `[P1]`–`[P4]` tag, assigned when it is added. **P1** do next 
 
 ## Backlog
 
-- **GOTA-53 · [P2]** Import the medicines and prescriptions from the workbook described in [docs/medication.md](docs/medication.md#the-spreadsheet-it-replaces), checked by hand before saving. Tests use an invented workbook; the real one never enters the repository. Needs GOTA-42 and GOTA-43.
 - **GOTA-32 · [P3]** Make the comparison easier to reach, read on a phone and print:
   - A layout for narrow screens, where a value and its unit now break over two lines.
   - A "What changed since the previous report" link in the report list.

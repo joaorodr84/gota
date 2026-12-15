@@ -6,6 +6,7 @@ import { createApp } from '../src/app.js';
 import { hashPassword } from '../src/crypto.js';
 import { createPool, migrate } from '../src/db.js';
 import { affideaPdf, makePdf } from './make-pdf.js';
+import { exampleWorkbook } from './make-xlsx.js';
 import { guidePages } from '../../parsers/test/guide-fixture.js';
 import { readFile } from 'node:fs/promises';
 
@@ -396,4 +397,18 @@ test('the health service number is sealed, and the table date ignores counting',
   const first = (await medication(ana, person)).medicines[0].updatedOn;
   await call(ana, 'PATCH', `/api/medicines/${made.json.id}`, { body: { ...exemplamina, unitsAtHome: 3 } });
   assert.equal((await medication(ana, person)).medicines[0].updatedOn, first);
+});
+
+test('a workbook is previewed and saved once', { skip }, async () => {
+  const person = await newPerson(ana, 'Pessoa Importada');
+  const preview = await call(ana, 'POST', '/api/workbook/parse', { body: exampleWorkbook() });
+  assert.equal(preview.status, 200);
+  const save = () => call(ana, 'POST', `/api/people/${person.id}/workbook`, { body: preview.json });
+  assert.deepEqual((await save()).json, { medicines: 3, prescriptions: 1 });
+  assert.deepEqual((await save()).json, { medicines: 0, prescriptions: 0 });
+  const data = await medication(ana, person);
+  assert.equal(data.prescriptions[0].items[0].medicineId, data.medicines.find((m) => m.name === 'Exemplamina').id);
+  assert.equal((await call(ana, 'POST', '/api/workbook/parse', { body: affideaPdf() })).status, 422);
+  const other = await signIn('rui', 'another-long-password');
+  assert.equal((await call(other, 'POST', `/api/people/${person.id}/workbook`, { body: preview.json })).status, 404);
 });

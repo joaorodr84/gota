@@ -6,6 +6,7 @@ import { HttpError, readBody, readJson, send } from '../http.js';
 import * as input from '../medication-input.js';
 import { medicationStore } from '../medication-store.js';
 import { context, open, openJson, sealJson } from '../sealed.js';
+import { readMedicationWorkbook } from '../workbook.js';
 import { ownPerson } from './people.js';
 
 const MAX_PDF_BYTES = 10 * 1024 * 1024;
@@ -297,7 +298,60 @@ export function medicationRoutes({ pool, fileKey }) {
     send(response, 204);
   }
 
+  async function previewWorkbook({ request, response }) {
+    const file = await readBody(request, MAX_PDF_BYTES);
+    let read;
+    try {
+      read = readMedicationWorkbook(file);
+    } catch {
+      throw new HttpError(422, 'not_a_workbook');
+    }
+    send(response, 200, read);
+  }
+
+  // What comes back from the preview is checked like anything typed in.
+  async function saveWorkbook({ request, response, user, params }) {
+    const person = await ownPerson(pool, user, params.id);
+    const body = await readJson(request, 2_000_000);
+    if (!Array.isArray(body.medicines) || !Array.isArray(body.prescriptions)) throw new HttpError(400, 'bad_request');
+    if (body.medicines.length > 500 || body.prescriptions.length > 500) throw new HttpError(400, 'bad_request');
+    const medicines = body.medicines.map((m) => ({
+      key: input.text(m?.key, 300),
+      // An in-use medicine with no amount is taken as needed rather than refused.
+      record: input.medicine({ ...m, unitsAtHome: null }),
+    }));
+
+    const counts = await change(user, person, async (db, store) => {
+      const byKey = new Map();
+      const known = await store.list(db, 'medicine');
+      let added = 0;
+      for (const { key, record } of medicines) {
+        const same = sameMedicine(known, { substance: record.name, strength: record.strength });
+        const id = same?.id ?? (await store.insert(db, 'medicine', record));
+        if (!same) added += 1;
+        byKey.set(key, id);
+      }
+      const saved = await store.list(db, 'prescription');
+      let prescriptions = 0;
+      for (const wanted of body.prescriptions) {
+        if (!Array.isArray(wanted?.items)) throw new HttpError(400, 'bad_request');
+        const record = input.prescription({
+          ...wanted,
+          items: wanted.items.map((item) => ({ ...item, id: undefined, medicineId: byKey.get(item?.medicine) ?? null })),
+        }, newItemId);
+        if (saved.some((p) => sameNumber(p, record))) continue;
+        const id = await store.insert(db, 'prescription', { ...record, source: 'workbook' });
+        saved.push({ ...record, id });
+        prescriptions += 1;
+      }
+      return { medicines: added, prescriptions };
+    });
+    send(response, 201, counts);
+  }
+
   return [
+    ['POST', '/api/workbook/parse', previewWorkbook],
+    ['POST', '/api/people/:id/workbook', saveWorkbook],
     ['PUT', '/api/people/:id/health-number', setHealthNumber],
     ['POST', '/api/people/:id/visits', createVisit],
     ['PATCH', '/api/visits/:id', updateVisit],
