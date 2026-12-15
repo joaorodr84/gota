@@ -24,7 +24,6 @@ git log --oneline | grep -oE 'GOTA-[0-9]+' | sort -t- -k2 -n | tail -1
 | GOTA-62 | P3 | Keep the scanned PDF with a report read by OCR | open | — |
 | GOTA-63 | P3 | Read more of a scanned page | open | — |
 | GOTA-64 | P3 | Show what changed when a new prescription arrives | open | — |
-| GOTA-78 | P2 | Run the tests on every push and build the image | open | — |
 | GOTA-79 | P2 | Deploy from main, with a rollback | open | — |
 | GOTA-80 | P2 | A staging copy that holds only invented data | open | — |
 | GOTA-81 | P2 | Logs and uptime alerts that never contain health data | open | — |
@@ -39,6 +38,7 @@ git log --oneline | grep -oE 'GOTA-[0-9]+' | sort -t- -k2 -n | tail -1
 
 | ID | Pri | Task | Status | Date | Commit |
 | --- | --- | --- | --- | --- | --- |
+| GOTA-78 | P2 | Run the tests on every push and build the image | done | 2026-12-15 | — |
 | GOTA-77 | P2 | Limits on uploads, requests and parsing time | done | 2026-12-15 | — |
 | GOTA-76 | P1 | Scheduled off-site encrypted backups with a tested restore | done | 2026-12-15 | — |
 | GOTA-59 | P2 | One command to back up and restore | done | 2026-12-15 | — |

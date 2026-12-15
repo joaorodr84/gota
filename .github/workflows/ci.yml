@@ -1,0 +1,112 @@
+# Runs on every push and every pull request. Nothing real ever reaches it: the repository holds
+# only invented fixtures, and the first job fails if a PDF, a dump or a backup file is tracked.
+# To make a failing check block a merge to main, turn on branch protection for main and require
+# the three jobs below (docs/ci.md): that is a repository setting, not something a file can do.
+name: CI
+
+on:
+  push:
+  pull_request:
+
+# Read-only: no job here needs to write to the repository, and none gets a token that could.
+permissions:
+  contents: read
+
+# A newer push to the same branch makes the older run pointless.
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  no-real-data:
+    name: No real data is tracked
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+      - name: Fail on a PDF, a database dump, a backup or an env file
+        run: |
+          found=$(git ls-files | grep -Ei '\.(pdf|dump|gotabk|env)$|(^|/)(data|user-data|backups|reports|samples)/' || true)
+          if [ -n "$found" ]; then
+            echo "These files must never be in this public repository:"
+            echo "$found"
+            exit 1
+          fi
+
+  test:
+    name: npm test
+    runs-on: ubuntu-24.04
+    services:
+      postgres:
+        image: postgres:17
+        env:
+          POSTGRES_USER: gota
+          POSTGRES_PASSWORD: ci-only-password
+          POSTGRES_DB: gota_test
+        ports: ["5432:5432"]
+        options: >-
+          --health-cmd "pg_isready -U gota" --health-interval 5s --health-timeout 5s --health-retries 12
+    env:
+      # An empty database made for this run, so the database tests run here instead of being skipped.
+      TEST_DATABASE_URL: postgres://gota:ci-only-password@127.0.0.1:5432/gota_test
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      # A skipped database test looks like a pass, so the summary lines are read afterwards.
+      - name: Run the tests
+        shell: bash
+        run: |
+          npm test 2>&1 | tee test.log
+          if grep -E '^ℹ skipped [1-9]' test.log; then
+            echo "A test was skipped: the database tests must all run in CI."
+            exit 1
+          fi
+
+  image:
+    name: The image builds and answers /health
+    runs-on: ubuntu-24.04
+    needs: [test]
+    services:
+      postgres:
+        image: postgres:17
+        env:
+          POSTGRES_USER: gota
+          POSTGRES_PASSWORD: ci-only-password
+          POSTGRES_DB: gota_image
+        ports: ["5432:5432"]
+        options: >-
+          --health-cmd "pg_isready -U gota" --health-interval 5s --health-timeout 5s --health-retries 12
+    steps:
+      - uses: actions/checkout@v4
+      - name: The production compose file is valid
+        run: |
+          POSTGRES_PASSWORD=x GOTA_FILE_KEY=00 GOTA_DOMAIN=gota.example docker compose -f docker-compose.prod.yml config --quiet
+      - name: Build the image
+        run: docker build --tag gota:ci .
+      - name: No secret, data or dotfile is inside it
+        run: |
+          docker run --rm --entrypoint sh gota:ci -c '
+            test "$(id -u)" != 0 || { echo "runs as root"; exit 1; }
+            found=$(find /app -path /app/node_modules -prune -o \( -name ".env*" -o -name "*.pdf" -o -name "*.gotabk" -o -path "*/user-data/*" \) -print)
+            test -z "$found" || { echo "forbidden file in the image: $found"; exit 1; }
+            command -v pdftoppm tesseract
+            tesseract --list-langs | grep -x por'
+      - name: It starts against a real database and answers /health
+        run: |
+          docker run -d --name gota --network host \
+            -e DATABASE_URL=postgres://gota:ci-only-password@127.0.0.1:5432/gota_image \
+            -e GOTA_FILE_KEY=$(printf '07%.0s' $(seq 32)) \
+            -e GOTA_ALLOWED_HOSTS=gota.example \
+            gota:ci
+          for i in $(seq 30); do
+            status=$(curl -s -o /dev/null -w '%{http_code}' http://127.0.0.1:6074/health || true)
+            [ "$status" = 200 ] && break
+            sleep 1
+          done
+          docker logs gota
+          [ "$status" = 200 ] || { echo "health answered $status"; exit 1; }
+          # A wrong Host is refused even here.
+          test "$(curl -s -o /dev/null -w '%{http_code}' http://127.0.0.1:6074/api/me)" = 421
