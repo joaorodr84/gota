@@ -77,3 +77,34 @@ export function medicine(body, before = null, now = new Date()) {
   if (next.inUse) next.stoppedOn = null;
   return next;
 }
+
+/**
+ * A prescription as stored. Items keep their ids, so visits still point at them, and whatever a
+ * guide said about them that the form does not show.
+ */
+export function prescription(body, newId, before = null) {
+  if (!Array.isArray(body.items) || body.items.length === 0 || body.items.length > 40) throw bad('no_items');
+  const known = new Map((before?.items ?? []).map((item) => [item.id, item]));
+  const items = body.items.map((item) => {
+    const old = known.get(item?.id);
+    const description = text(item?.description, 500);
+    if (!description) throw bad('name_required');
+    const packages = amount(item.packages, { max: 999, whole: true });
+    const collectedBefore = amount(item.collectedBefore ?? 0, { max: 999, whole: true });
+    if (collectedBefore > packages) throw bad('bad_number');
+    const medicineId = item.medicineId ?? null;
+    if (medicineId !== null && !Number.isSafeInteger(medicineId)) throw bad();
+    return { ...old, id: old?.id ?? newId(), medicineId, description, packages, collectedBefore, validUntil: date(item.validUntil) };
+  });
+  if (new Set(items.map((item) => item.id)).size !== items.length) throw bad();
+  return {
+    source: before?.source ?? 'typed',
+    number: text(body.number, 40),
+    issuedOn: date(body.issuedOn),
+    doctor: text(body.doctor),
+    reason: text(body.reason),
+    accessCode: text(body.accessCode, 12),
+    optionCode: text(body.optionCode, 12),
+    items,
+  };
+}

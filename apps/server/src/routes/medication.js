@@ -191,7 +191,47 @@ export function medicationRoutes({ pool, fileKey }) {
     send(response, 204);
   }
 
+  const sameNumber = (a, b) => a.number && a.number.replace(/\s/g, '') === b.number.replace(/\s/g, '');
+
+  /** Items may only point at this person's medicines. */
+  async function checkMedicines(db, store, record) {
+    const ids = new Set((await store.list(db, 'medicine')).map((m) => m.id));
+    if (record.items.some((item) => item.medicineId !== null && !ids.has(item.medicineId))) {
+      throw new HttpError(400, 'bad_request');
+    }
+  }
+
+  async function createPrescription({ request, response, user, params }) {
+    const person = await ownPerson(pool, user, params.id);
+    const record = input.prescription(await readJson(request), newItemId);
+    const id = await change(user, person, async (db, store) => {
+      await checkMedicines(db, store, record);
+      if ((await store.list(db, 'prescription')).some((p) => sameNumber(p, record))) {
+        throw new HttpError(409, 'already_saved');
+      }
+      return store.insert(db, 'prescription', record);
+    });
+    send(response, 201, { id });
+  }
+
+  async function updatePrescription({ request, response, user, params }) {
+    const person = await ownRecord(user, 'prescription', params.id);
+    const id = Number(params.id);
+    const body = await readJson(request);
+    await change(user, person, async (db, store) => {
+      const saved = await store.list(db, 'prescription');
+      const before = saved.find((p) => p.id === id);
+      const record = input.prescription(body, newItemId, before);
+      await checkMedicines(db, store, record);
+      if (saved.some((p) => p.id !== id && sameNumber(p, record))) throw new HttpError(409, 'already_saved');
+      await store.update(db, 'prescription', id, record);
+    });
+    send(response, 204);
+  }
+
   return [
+    ['POST', '/api/people/:id/prescriptions', createPrescription],
+    ['PATCH', '/api/prescriptions/:id', updatePrescription],
     ['POST', '/api/people/:id/medicines', createMedicine],
     ['PATCH', '/api/medicines/:id', updateMedicine],
     ['DELETE', '/api/medicines/:id', removeMedicine],

@@ -326,3 +326,27 @@ test('medicines are saved, linked to guide items and keep the date they were cou
   assert.equal(data.medicines.length, 0);
   assert.equal(data.prescriptions[0].items[0].medicineId, null);
 });
+
+test('a typed prescription is checked, saved once and edited without losing its items', { skip }, async () => {
+  const person = await newPerson(ana, 'Pessoa Receitada');
+  const item = { description: 'Exemplamina 20 mg', packages: 4, validUntil: '2031-01-01' };
+  const body = { number: '0000 0000 0000 0000 003', issuedOn: '2030-01-01', doctor: 'Dr. Exemplo', accessCode: '000000', optionCode: '0000', items: [item] };
+  const create = (json) => call(ana, 'POST', `/api/people/${person.id}/prescriptions`, { body: json });
+  assert.equal((await create({ ...body, items: [] })).status, 400);
+  assert.equal((await create({ ...body, items: [{ ...item, collectedBefore: 5 }] })).status, 400);
+  assert.equal((await create({ ...body, items: [{ ...item, medicineId: 999999 }] })).status, 400);
+  const made = await create(body);
+  assert.equal(made.status, 201);
+  assert.equal((await create({ ...body, number: '0000000000000000003' })).status, 409);
+
+  const before = (await medication(ana, person)).prescriptions[0];
+  const changed = await call(ana, 'PATCH', `/api/prescriptions/${made.json.id}`, {
+    body: { ...body, items: [{ ...before.items[0], packages: 6 }] },
+  });
+  assert.equal(changed.status, 204);
+  const after = (await medication(ana, person)).prescriptions[0];
+  assert.equal(after.items[0].id, before.items[0].id);
+  assert.equal(after.items[0].packages, 6);
+  const other = await signIn('rui', 'another-long-password');
+  assert.equal((await call(other, 'PATCH', `/api/prescriptions/${made.json.id}`, { body })).status, 404);
+});

@@ -24,7 +24,6 @@ git log --oneline | grep -oE 'GOTA-[0-9]+' | sort -t- -k2 -n | tail -1
 | GOTA-57 | P4 | Native mobile app | open | — |
 | GOTA-48 | P2 | Record each pharmacy visit | open | — |
 | GOTA-49 | P4 | Email or phone alerts | open | — |
-| GOTA-43 | P2 | Track prescriptions: packages left and validity | open | — |
 | GOTA-44 | P2 | Forecast when to buy and when to ask for a new prescription | open | — |
 | GOTA-45 | P2 | Export reminders to a calendar | open | — |
 | GOTA-46 | P3 | Mark medication changes on the blood result charts | open | — |
@@ -36,6 +35,7 @@ git log --oneline | grep -oE 'GOTA-[0-9]+' | sort -t- -k2 -n | tail -1
 
 | ID | Pri | Task | Status | Date | Commit |
 | --- | --- | --- | --- | --- | --- |
+| GOTA-43 | P2 | Track prescriptions: packages left and validity | done | 2026-12-15 | — |
 | GOTA-42 | P2 | Keep each person's medicines, typed in by hand | done | 2026-12-15 | — |
 | GOTA-39 | P2 | Read prescription guides, as the format spec describes | done | 2026-12-15 | — |
 | GOTA-41 | P2 | Decide how medication data is protected in the database | done | 2026-12-15 | — |

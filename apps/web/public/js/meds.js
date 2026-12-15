@@ -30,3 +30,18 @@ export const itemsOf = (prescriptions, medicineId) =>
       .filter((item) => item.medicineId === medicineId)
       .map((item) => ({ prescription, item })))
     .sort((a, b) => a.item.validUntil.localeCompare(b.item.validUntil));
+
+/** Packages of one prescription line collected on the visits Gota knows about. */
+export const collected = (visits, prescriptionId, itemId) =>
+  visits
+    .flatMap((visit) => visit.items)
+    .filter((line) => line.prescriptionId === prescriptionId && line.itemId === itemId)
+    .reduce((sum, line) => sum + line.packages, 0);
+
+export const packagesLeft = (visits, prescriptionId, item) =>
+  Math.max(0, item.packages - item.collectedBefore - collected(visits, prescriptionId, item.id));
+
+/** A prescription can still be used on the last day of its validity. */
+export const isExpired = (item, today) => item.validUntil < today;
+
+export const localToday = () => new Date().toLocaleDateString('sv');

@@ -10,7 +10,6 @@ Every item has a `[P1]`–`[P4]` tag, assigned when it is added. **P1** do next 
 
 ## Backlog
 
-- **GOTA-43 · [P2]** Prescriptions per medicine: number, codes, doctor, reason, packages prescribed and validity. Packages on an expired prescription do not count. Shows what is left and what would expire uncollected. Needs GOTA-42.
 - **GOTA-48 · [P2]** Record each pharmacy visit: date and packages collected, in as few taps as possible, correctable afterwards. The packages left and the forecast follow from it. Needs GOTA-43.
 - **GOTA-44 · [P2]** A page per person that lists what needs doing, soonest first: go to the pharmacy, ask for a new prescription, or a prescription about to expire. Days of warning are a setting. Every date shows the numbers behind it. Needs GOTA-43 and GOTA-48.
 - **GOTA-45 · [P2]** Export the forecast dates as a calendar file (.ics). Entries do not name the medicine unless the user asks. This is the reminder for now. Needs GOTA-44.
