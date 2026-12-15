@@ -4,10 +4,12 @@ export const LABS = { labeto: 'LABETO', testit: 'TEST IT Lab', affidea: 'Affidea
 
 export const GROUPS = [
   ['groupCount', /^(erythrocytes|haemoglobin|haematocrit|mcv|mch|mchc|rdw|leucocytes|neutrophils|eosinophils|basophils|lymphocytes|monocytes|platelets|mpv|pdw)(_pct)?$/],
-  ['groupKidney', /^(glucose|urea|creatinine|uric_acid)$/],
+  ['groupKidney', /^(glucose|glucose_average|hba1c|hba1c_ifcc|urea|creatinine|egfr|uric_acid)$/],
   ['groupLipids', /^(cholesterol_|atherogenic|triglycerides)/],
-  ['groupLiver', /^(ast|alt|ggt|alkaline_phosphatase|bilirubin_)/],
+  ['groupLiver', /^(ast|alt|ggt|ldh|alkaline_phosphatase|bilirubin_)/],
   ['groupSalts', /^(sodium|potassium|chloride)$/],
+  ['groupClotting', /^(esr|prothrombin_|inr|aptt)/],
+  ['groupOther', /^(crp|psa_total|folate|vitamin_b12|ft4|tsh)$/],
   ['groupUrine', /^urine_/],
 ];
 

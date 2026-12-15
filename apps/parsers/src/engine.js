@@ -10,11 +10,11 @@ import { parseRanges, plain, toNumber } from './text.js';
 // Names, values and units of one printed line can sit a few points apart.
 const LINE_TOLERANCE = 4;
 
-export function toLines(words) {
+export function toLines(words, tolerance = LINE_TOLERANCE) {
   const lines = [];
   for (const word of [...words].sort((a, b) => a.y - b.y || a.x - b.x)) {
     const line = lines.at(-1);
-    if (line && word.y - line.y <= LINE_TOLERANCE) line.words.push(word);
+    if (line && word.y - line.y <= tolerance) line.words.push(word);
     else lines.push({ y: word.y, words: [word] });
   }
   for (const line of lines) line.words.sort((a, b) => a.x - b.x);
@@ -50,7 +50,7 @@ export function flagFor(value, comparator, reference) {
 }
 
 /** A printed value, unit and range turned into the stored form. */
-function measure(testId, printed, printedUnit, range, warn) {
+function measure(testId, printed, printedUnit, range, warn, lab) {
   const test = CATALOG[testId];
   const found = /^([<>])?\s*(.+)$/.exec(printed.trim());
   const comparator = found?.[1] ?? null;
@@ -58,7 +58,10 @@ function measure(testId, printed, printedUnit, range, warn) {
   let factor = 1;
   let unit = printedUnit || test.unit;
   if (test.unit && printedUnit) {
-    const conversion = convertUnit(printedUnit);
+    // Some PDFs draw the exponent of "x10^12/L" so that it is not in the text. The
+    // power then follows from the test itself, and only for these two count units.
+    const exponentLost = lab?.lostExponent && printedUnit.replace(/ /g, '') === 'x10/L' && /^10\^(9|12)\/L$/.test(test.unit);
+    const conversion = exponentLost ? [test.unit, 1] : convertUnit(printedUnit);
     if (conversion && conversion[0] === test.unit) [unit, factor] = conversion;
     else warn(`${testId}: unit "${printedUnit}" cannot be converted to ${test.unit}`);
   }
@@ -92,8 +95,18 @@ export function parseWithLab(lab, pages) {
   const { columns } = lab;
   let specimen = 'blood';
 
+  // A heading that names the test of the "Resultado" line under it.
+  let pending = null;
+  // In a repeated section (a culture reprints the sediment) an identical result is not a second one.
+  let repeating = false;
+  const add = (result) => {
+    const same = results.find((r) => r.test === result.test);
+    const identical = same && same.value === result.value && same.comparator === result.comparator;
+    if (!(repeating && identical)) results.push(result);
+  };
+
   pages.forEach((words, pageIndex) => {
-    const lines = toLines(words);
+    const lines = toLines(words, lab.lineTolerance);
     const header = lines.findIndex((l) => l.words.some((w) => lab.tableHeader.test(w.text)));
     if (header === -1) {
       warn(`page ${pageIndex + 1}: table header not found, page not read`);
@@ -107,7 +120,9 @@ export function parseWithLab(lab, pages) {
       const section = lab.sections.find((s) => s.pattern.test(full));
       if (section) {
         specimen = section.specimen;
+        repeating = lab.repeatedSection?.test(full) ?? false;
         previous = null;
+        pending = null;
         continue;
       }
       const note = lab.notes.find((pattern) => pattern.test(full));
@@ -115,9 +130,16 @@ export function parseWithLab(lab, pages) {
         notes.push(full);
         continue;
       }
+      const heading = lab.resultHeadings?.find(([pattern]) => pattern.test(full));
+      if (heading) {
+        pending = heading[1];
+        previous = null;
+        continue;
+      }
       const override = lab.referenceLines?.find((r) => r.pattern.test(full));
       if (override) {
-        const target = results.findLast((r) => r.test === override.test);
+        // Without a test named, the line belongs to the result printed just above it.
+        const target = override.test ? results.findLast((r) => r.test === override.test) : results.at(-1);
         const range = parseRanges(full).at(-1);
         if (target && range) {
           target.reference = range;
@@ -131,7 +153,8 @@ export function parseWithLab(lab, pages) {
       const value = cell(line, columns.result);
       const unit = cell(line, columns.unit, '');
       const referenceText = cell(line, columns.reference);
-      const testId = name ? findTest(lab.tests, name, specimen) : undefined;
+      let testId = name ? findTest(lab.tests, name, specimen) : undefined;
+      if (name === 'Resultado' && pending) [testId, pending] = [pending, null];
       // Words with no test name and no number are a remark under the result above.
       if (value && !name && !/^[<>]?\s*\d/.test(value)) {
         // The whole line: a long remark runs on into the other columns.
@@ -174,7 +197,7 @@ export function parseWithLab(lab, pages) {
         });
         const result = measure(testId, perMicrolitre ?? value, '/uL', microlitreLimit, warn);
         result.alternate = { value: perField, unit: '/field', reference: fieldLimit ?? null };
-        results.push(result);
+        add(result);
         previous = null;
         continue;
       }
@@ -185,16 +208,18 @@ export function parseWithLab(lab, pages) {
           continue;
         }
         const countUnit = lab.differentialUnit ?? unit;
-        results.push(measure(testId, numbers[0], countUnit, ranges[0], warn));
-        results.push(measure(percentId, numbers[1], '%', ranges[1], warn));
+        add(measure(testId, numbers[0], countUnit, ranges[0], warn, lab));
+        add(measure(percentId, numbers[1], '%', ranges[1], warn));
         previous = null;
         continue;
       }
 
       // "9,99 (A)" carries a footnote mark that is not part of the value.
       const cleaned = value.replace(/\s*\([A-Z]\)$/, '');
-      const result = measure(testId, cleaned, unit === 'pH' ? '' : unit, ranges[0], warn);
-      results.push(result);
+      // What a lab writes in the unit column for a value that has no unit.
+      const bare = unit === 'pH' || lab.blankUnits?.includes(unit) ? '' : unit;
+      const result = measure(testId, cleaned, bare, ranges[0], warn, lab);
+      add(result);
       previous = result;
     }
   });

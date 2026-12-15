@@ -33,6 +33,7 @@ export const CATALOG = Object.fromEntries([
   blood('uric_acid', 'Ácido úrico', 'Uric acid', 'mg/dL'),
   blood('cholesterol_total', 'Colesterol total', 'Total cholesterol', 'mg/dL'),
   blood('cholesterol_hdl', 'Colesterol HDL', 'HDL cholesterol', 'mg/dL'),
+  blood('cholesterol_ldl', 'Colesterol LDL', 'LDL cholesterol', 'mg/dL'),
   blood('atherogenic_index', 'Índice aterogénico', 'Atherogenic index'),
   blood('triglycerides', 'Triglicéridos', 'Triglycerides', 'mg/dL'),
   blood('ast', 'AST/TGO', 'AST', 'U/L'),
@@ -44,6 +45,22 @@ export const CATALOG = Object.fromEntries([
   blood('sodium', 'Sódio', 'Sodium', 'mmol/L'),
   blood('potassium', 'Potássio', 'Potassium', 'mmol/L'),
   blood('chloride', 'Cloretos', 'Chloride', 'mmol/L'),
+  blood('hba1c', 'HbA1c (NGSP)', 'HbA1c (NGSP)', '%'),
+  blood('hba1c_ifcc', 'HbA1c (IFCC)', 'HbA1c (IFCC)', 'mmol/mol'),
+  blood('glucose_average', 'Glicose média estimada', 'Estimated average glucose', 'mg/dL'),
+  blood('egfr', 'Filtração glomerular estimada', 'Estimated filtration rate', 'mL/min/1.73m2'),
+  blood('ldh', 'LDH', 'LDH', 'U/L'),
+  blood('esr', 'Velocidade de sedimentação', 'Sedimentation rate', 'mm/h'),
+  blood('prothrombin_time', 'Tempo de protrombina', 'Prothrombin time', 's'),
+  blood('prothrombin_pct', 'Protrombina %', 'Prothrombin activity', '%'),
+  blood('inr', 'INR', 'INR'),
+  blood('aptt', 'APTT', 'APTT', 's'),
+  blood('crp', 'Proteína C reativa', 'C-reactive protein', 'mg/dL'),
+  blood('psa_total', 'PSA total', 'Total PSA', 'ng/mL'),
+  blood('folate', 'Ácido fólico', 'Folate', 'ng/mL'),
+  blood('vitamin_b12', 'Vitamina B12', 'Vitamin B12', 'pg/mL'),
+  blood('ft4', 'T4 livre', 'Free T4', 'ng/dL'),
+  blood('tsh', 'TSH', 'TSH', 'mUI/L'),
   urine('urine_colour', 'Cor', 'Colour'),
   urine('urine_appearance', 'Aspeto', 'Appearance'),
   urine('urine_ph', 'pH', 'pH'),
@@ -59,6 +76,8 @@ export const CATALOG = Object.fromEntries([
   urine('urine_leucocytes', 'Leucócitos', 'White blood cells'),
   urine('urine_erythrocytes', 'Eritrócitos', 'Red blood cells'),
   urine('urine_epithelial_cells', 'Células epiteliais', 'Epithelial cells'),
+  urine('urine_culture', 'Exame cultural', 'Culture'),
+  urine('urine_colonies', 'Colónias por mL', 'Colonies per mL'),
 ]);
 
 // Printed unit -> [stored unit, factor]. A unit missing here raises a warning
@@ -69,6 +88,8 @@ const UNITS = {
   'L/L': ['%', 100], '%': ['%', 1],
   'g/dL': ['g/dL', 1], 'fL': ['fL', 1], 'pg': ['pg', 1], 'mg/dL': ['mg/dL', 1],
   'U/L': ['U/L', 1], 'UI/L': ['U/L', 1],
+  'mmol/mol': ['mmol/mol', 1], 'mL/min/1,73m2': ['mL/min/1.73m2', 1], 'mm/h': ['mm/h', 1], 'seg': ['s', 1],
+  'ng/mL': ['ng/mL', 1], 'pg/mL': ['pg/mL', 1], 'ng/dL': ['ng/dL', 1], 'mUI/L': ['mUI/L', 1],
   'mmol/L': ['mmol/L', 1], 'mmol/l': ['mmol/L', 1],
 };
 

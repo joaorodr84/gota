@@ -7,6 +7,12 @@ built.
 
 Open work is listed in [TODO.md](TODO.md).
 
+## 2026-12-15
+
+### Added
+
+- Newer LABETO reports are read, including diabetes, thyroid, vitamin, clotting and prostate tests.
+
 ## 2026-12-14
 
 ### Added

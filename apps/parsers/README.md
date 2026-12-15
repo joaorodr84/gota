@@ -39,6 +39,11 @@ It only reads PDFs with selectable text. A scan or photo would need OCR first.
 | `referenceLines` | A limit printed on its own line, and the test it belongs to |
 | `differentialUnit` | Count unit when the lab only prints `%` |
 | `secondUnitLines` | Each result is followed by the same value in another unit |
+| `lineTolerance` | How far apart (points) words of one line may be; 4 unless given |
+| `lostExponent` | Read `x10/L` as the count unit of the test, for PDFs that lose the power |
+| `blankUnits` | Text in the unit column that means "no unit" |
+| `resultHeadings` | A heading that names the test of the "Resultado" line under it |
+| `repeatedSection` | A section that reprints results: identical ones are read once |
 | `dualUnits` | Tests printing two values on one line (per field and per µL) |
 | `riskAbove` | Wording that makes "> x" the bad side |
 | `report(text, firstPage)` | Date, report number, doctor and patient |
@@ -69,6 +74,8 @@ Add a test with **invented** values for every fix.
 7. Write a test in `test/` using invented values.
 
 ## Limits
+
+- A scanned or photographed report has no text to read. Ask the lab for the original PDF.
 
 - No warning does not prove the output is right. Check the first reports of any new layout by hand.
 - Limits are treated as inclusive: a result of 100 against "< 100" counts as normal.

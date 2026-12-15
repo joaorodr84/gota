@@ -1,7 +1,8 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { flagFor } from '../../parsers/src/engine.js';
-import { buildTests, gaugePositions, groupTests } from '../public/js/model.js';
+import { CATALOG } from '../../parsers/src/catalog.js';
+import { buildTests, gaugePositions, GROUPS, groupTests } from '../public/js/model.js';
 
 const result = (reportId, over) => ({ reportId, test: 'alt', specimen: 'blood', number: 40, text: null, comparator: null, unit: 'U/L', low: 10, high: 49, ...over });
 const history = {
@@ -50,4 +51,11 @@ test('posts and dot stay on the track', () => {
 
 test('tests are listed by group', () => {
   assert.deepEqual(groupTests([{ id: 'urine_ph' }, { id: 'alt' }]).map(([g]) => g), ['groupLiver', 'groupUrine']);
+});
+
+// A test in no group would be saved and then never shown.
+test('every test in the catalogue is in exactly one group', () => {
+  for (const id of Object.keys(CATALOG)) {
+    assert.equal(GROUPS.filter(([, pattern]) => pattern.test(id)).length, 1, id);
+  }
 });

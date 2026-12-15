@@ -40,3 +40,7 @@ The front end is plain JavaScript modules with no framework and no build step, s
 The results page draws each value between the two posts of its reference range. Charts give every date its own limits instead of one band, because labs differ. The chart is hand-written SVG: a charting library would have been the largest thing in the app (GOTA-6, GOTA-7).
 
 Setup writes the secrets once and never rewrites them, because a new file key would orphan every stored PDF. The Compose file could be checked for syntax but not started while being written, for lack of access to the image registry (GOTA-16).
+
+## Era 4 — A second set of reports (15 December 2026)
+
+Eight more reports showed that one lab changes its layout over the years: a history column appeared, headings changed case, names were shortened and, in some files, the power in "x10^12/L" is missing from the text although it is printed. Each of these was reported as a warning rather than read wrongly, which is what the warnings are for (GOTA-22).
