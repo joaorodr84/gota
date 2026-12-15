@@ -25,7 +25,6 @@ Every item has a `[P1]`–`[P4]` tag, assigned when it is added. **P1** do next 
 
 Gota will be hosted. Order, risks and open questions: [docs/hosting-plan.md](docs/hosting-plan.md). Nothing is deployed until the P1 items are done and GOTA-87 has passed.
 
-- **GOTA-75 · [P1]** Where `GOTA_FILE_KEY`, the database password and the mail password live on the host (not in git, not in the image, file permissions `600`), who holds a copy, and `npm run rekey`: re-seal every PDF and every medication record under a new key, tested on invented data. Losing the key loses the data.
 - **GOTA-76 · [P1]** Extends GOTA-59: a scheduled encrypted dump sent off the host (a second provider, in the EU), kept for a set number of days, with a monthly restore into a scratch database that checks row counts. The file key is backed up separately from the dump. A failed backup raises an alert (GOTA-81).
 - **GOTA-77 · [P2]** Cap the size of an upload (PDF, scan, workbook), of a request body and of the time the parsers and OCR may take, and the number of parses at once, so one large file cannot stop the server. Each limit has a test and a stated number.
 - **GOTA-78 · [P2]** CI on every push: `npm test`, and a build of the image from GOTA-69. A failing check blocks the merge to `main`. Fixtures stay invented; nothing real is ever uploaded to CI.
