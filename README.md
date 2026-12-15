@@ -48,8 +48,13 @@ docker compose exec db pg_restore -U gota -d gota --clean --if-exists /tmp/gota.
 ## Work on it
 
 ```sh
+npm run dev   # like npm start, but restarts when you change the code
 npm test
 ```
+
+`npm run dev` watches the server, the parsers and the pages; refresh the browser to see a change. A
+new migration is applied at the next restart. In Claude Code, the `start-services` agent starts
+Postgres if needed and then this.
 
 The server tests are skipped unless `TEST_DATABASE_URL` points to a database kept only for tests:
 **they erase it**.

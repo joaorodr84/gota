@@ -8,6 +8,7 @@
     "setup": "node scripts/setup.mjs",
     "user": "node --env-file=.env apps/server/bin/user.js",
     "start": "node --env-file=.env apps/server/src/main.js",
+    "dev": "node --env-file=.env --watch-path=apps/server/src --watch-path=apps/web/public --watch-path=apps/parsers/src apps/server/src/main.js",
     "test": "npm test --workspaces --if-present"
   },
   "engines": { "node": ">=22" }
