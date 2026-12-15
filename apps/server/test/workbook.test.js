@@ -4,8 +4,8 @@ import { readMedicationWorkbook, splitName } from '../src/workbook.js';
 import { exampleWorkbook } from './make-xlsx.js';
 
 test('a medicine name splits into name, strength and brand', () => {
-  assert.deepEqual(splitName('Exemplamina sódica 0,025 mg (Marca)'), { name: 'Exemplamina sódica', strength: '0,025 mg', brand: 'Marca' });
-  assert.deepEqual(splitName('Exemplutida, 0.5 mg/0.74 ml'), { name: 'Exemplutida', strength: '0.5 mg/0.74 ml', brand: '' });
+  assert.deepEqual(splitName('Exemplamina sódica 0,125 mg (Marca)'), { name: 'Exemplamina sódica', strength: '0,125 mg', brand: 'Marca' });
+  assert.deepEqual(splitName('Exemplutida, 2 mg/1.5 ml'), { name: 'Exemplutida', strength: '2 mg/1.5 ml', brand: '' });
   assert.deepEqual(splitName('PARADOL'), { name: 'PARADOL', strength: '', brand: '' });
 });
 
