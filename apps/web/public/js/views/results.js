@@ -11,7 +11,7 @@ const shown = (m) => `${m.comparator ?? ''}${typeof m.value === 'number' ? forma
 // A word such as "Negativo" takes no unit.
 const unit = (m) => (typeof m.value === 'number' ? (m.unit ?? '') : '');
 
-function limitText({ low, high }) {
+export function limitText({ low, high }) {
   if (low === null && high === null) return '';
   if (low === null) return `< ${formatNumber(high)}`;
   if (high === null) return `> ${formatNumber(low)}`;

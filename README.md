@@ -5,6 +5,7 @@ Blood-analysis PDFs in, a clear history of each person's results out, with no AI
 A small web app that runs on your own computer: sign in, drop your reports, and see every test
 across labs against its reference limits. Results and the PDFs themselves are kept in Postgres.
 Labs read today: LABETO, TEST IT Lab, Affidea and J. M. Chau.
+Other reports, such as scans, can be imported as [JSON](docs/report-data.md#importing-into-the-app).
 
 ## Run it
 

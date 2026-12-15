@@ -2,11 +2,15 @@ import * as pdfjs from 'pdfjs-dist/legacy/build/pdf.mjs';
 import { extractPages, parseReport } from '@gota/parsers';
 import { decrypt, encrypt, sha256 } from '../crypto.js';
 import { transaction } from '../db.js';
-import { HttpError, readBody, send } from '../http.js';
+import { HttpError, readBody, readJson, send } from '../http.js';
+import { checkImport, sameReport } from '../import.js';
 import { ownPerson } from './people.js';
 
 export const MAX_PDF_BYTES = 10 * 1024 * 1024;
 const PARSER_VERSION = '0.1.0';
+// Stands in the parser version of a report that came from a data file and has no PDF.
+const IMPORTED = 'import';
+const MAX_IMPORT_BYTES = 2 * 1024 * 1024;
 
 /** The upload is parsed here every time: results sent by a browser are never trusted. */
 async function readReport(request) {
@@ -40,6 +44,67 @@ function fileName(request) {
   return name.replace(/[^\p{L}\p{N} ._-]/gu, '').slice(0, 150) || 'report.pdf';
 }
 
+/** The patient's person among the user's, by beneficiary number or name. */
+const matchPerson = (people, patient) =>
+  people.find(
+    (p) =>
+      (patient.beneficiaryNumber && p.number === patient.beneficiaryNumber) ||
+      (patient.name && plainName(p.name) === plainName(patient.name)),
+  );
+
+/** The report's row, or undefined when this person already has these bytes. */
+async function insertReport(db, personId, report, file) {
+  const { rows } = await db.query(
+    `insert into report (person_id, lab, collected_on, report_number, requested_by, notes,
+       warnings, file_name, file_sha256, parser_version)
+     values ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10)
+     on conflict (person_id, file_sha256) do nothing returning id`,
+    [personId, report.lab, report.collectedOn, report.reportNumber, report.requestedBy,
+      JSON.stringify(report.notes), JSON.stringify(report.warnings), file.name, file.hash, file.version],
+  );
+  return rows[0]?.id;
+}
+
+/** A report's results, and the limits it shows its lab to use. */
+async function insertResults(db, userId, reportId, report) {
+  for (const [position, r] of report.results.entries()) {
+    const isNumber = typeof r.value === 'number';
+    const { low = null, high = null } = r.reference ?? {};
+    await db.query(
+      `insert into result (report_id, position, test_id, specimen, value_number, value_text,
+         comparator, unit, ref_low, ref_high, printed_value, printed_unit, alternate)
+       values ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13)`,
+      [reportId, position, r.test, r.specimen, isNumber ? r.value : null, isNumber ? null : r.value,
+        r.comparator, r.unit, low, high, r.printed.value, r.printed.unit, r.alternate ?? null],
+    );
+    if (low === null && high === null) continue;
+    await db.query(
+      `insert into reference_range (user_id, lab, test_id, low, high, unit, first_seen, last_seen)
+       values ($1,$2,$3,$4,$5,$6,$7,$7)
+       on conflict (user_id, lab, test_id, low, high, unit) do update set
+         first_seen = least(reference_range.first_seen, excluded.first_seen),
+         last_seen = greatest(reference_range.last_seen, excluded.last_seen)`,
+      [userId, report.lab, r.test, low, high, r.unit, report.collectedOn],
+    );
+  }
+}
+
+/** What a person already has, in the shape sameReport compares. */
+const savedReports = async (db, personIds) =>
+  (await db.query(
+    `select person_id as "personId", lab, collected_on as "collectedOn", report_number as "reportNumber",
+       parser_version as version
+     from report where person_id = any($1)`,
+    [personIds],
+  )).rows;
+
+/** Checked again on saving: what the preview answered is not taken back from the browser. */
+function checked(data) {
+  const result = checkImport(data);
+  if (result.problems.length > 0) throw new HttpError(422, 'bad_import', { problems: result.problems });
+  return result;
+}
+
 export function reportRoutes({ pool, fileKey }) {
   async function preview({ request, response, user }) {
     const { parsed, hash } = await readReport(request);
@@ -50,11 +115,7 @@ export function reportRoutes({ pool, fileKey }) {
       [user.id, hash],
     );
     const { patient } = parsed;
-    const match = people.find(
-      (p) =>
-        (patient.beneficiaryNumber && p.number === patient.beneficiaryNumber) ||
-        (patient.name && plainName(p.name) === plainName(patient.name)),
-    );
+    const match = matchPerson(people, patient);
     send(response, 200, {
       ...parsed,
       suggestedPersonId: match?.id ?? null,
@@ -71,42 +132,63 @@ export function reportRoutes({ pool, fileKey }) {
     if (!parsed.collectedOn) throw new HttpError(422, 'no_date');
 
     const id = await transaction(pool, async (db) => {
-      const inserted = await db.query(
-        `insert into report (person_id, lab, collected_on, report_number, requested_by, notes,
-           warnings, file_name, file_sha256, parser_version)
-         values ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10)
-         on conflict (person_id, file_sha256) do nothing returning id`,
-        [person.id, parsed.lab, parsed.collectedOn, parsed.reportNumber, parsed.requestedBy,
-          JSON.stringify(parsed.notes), JSON.stringify(parsed.warnings), fileName(request), hash, PARSER_VERSION],
-      );
-      if (!inserted.rows[0]) throw new HttpError(409, 'already_saved');
-      const reportId = inserted.rows[0].id;
+      // An imported copy has no file, so only lab, date and number can give it away.
+      const saved = await savedReports(db, [person.id]);
+      if (saved.some((r) => r.version === IMPORTED && sameReport(r, parsed))) {
+        throw new HttpError(409, 'already_imported');
+      }
+      const reportId = await insertReport(db, person.id, parsed, { name: fileName(request), hash, version: PARSER_VERSION });
+      if (!reportId) throw new HttpError(409, 'already_saved');
       const sealed = encrypt(fileKey, file, `${user.id}:${hash}`);
       await db.query('insert into report_file values ($1, $2, $3, $4)', [reportId, sealed.iv, sealed.tag, sealed.content]);
-
-      for (const [position, r] of parsed.results.entries()) {
-        const isNumber = typeof r.value === 'number';
-        const { low = null, high = null } = r.reference ?? {};
-        await db.query(
-          `insert into result (report_id, position, test_id, specimen, value_number, value_text,
-             comparator, unit, ref_low, ref_high, printed_value, printed_unit, alternate)
-           values ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13)`,
-          [reportId, position, r.test, r.specimen, isNumber ? r.value : null, isNumber ? null : r.value,
-            r.comparator, r.unit, low, high, r.printed.value, r.printed.unit, r.alternate ?? null],
-        );
-        if (low === null && high === null) continue;
-        await db.query(
-          `insert into reference_range (user_id, lab, test_id, low, high, unit, first_seen, last_seen)
-           values ($1,$2,$3,$4,$5,$6,$7,$7)
-           on conflict (user_id, lab, test_id, low, high, unit) do update set
-             first_seen = least(reference_range.first_seen, excluded.first_seen),
-             last_seen = greatest(reference_range.last_seen, excluded.last_seen)`,
-          [user.id, parsed.lab, r.test, low, high, r.unit, parsed.collectedOn],
-        );
-      }
+      await insertResults(db, user.id, reportId, parsed);
       return reportId;
     });
     send(response, 201, { id });
+  }
+
+  async function previewImport({ request, response, user }) {
+    const { data } = await readJson(request, MAX_IMPORT_BYTES);
+    const { person, reports, earlierResults } = checked(data);
+    const { rows: people } = await pool.query(
+      `select id, name, beneficiary_number as number from person where user_id = $1`,
+      [user.id],
+    );
+    const saved = await savedReports(pool, people.map((p) => p.id));
+    send(response, 200, {
+      person,
+      earlierResults,
+      suggestedPersonId: matchPerson(people, person)?.id ?? null,
+      reports: reports.map((report) => ({
+        ...report,
+        savedFor: [...new Set(saved.filter((r) => sameReport(r, report)).map((r) => r.personId))],
+      })),
+    });
+  }
+
+  async function saveImport({ request, response, user, params, url }) {
+    const person = await ownPerson(pool, user, params.id);
+    const { data, fileName: name } = await readJson(request, MAX_IMPORT_BYTES);
+    const { reports } = checked(data);
+    const cleanName = String(name ?? '').replace(/[^\p{L}\p{N} ._-]/gu, '').slice(0, 150) || 'report.json';
+
+    const count = await transaction(pool, async (db) => {
+      // Two saves at once must not both find the report missing.
+      await db.query('select 1 from person where id = $1 for update', [person.id]);
+      const saved = await savedReports(db, [person.id]);
+      const fresh = reports.filter((report) => !saved.some((r) => sameReport(r, report)));
+      const warnings = fresh.flatMap((r) => r.warnings);
+      if (warnings.length > 0 && url.searchParams.get('acceptWarnings') !== '1') {
+        throw new HttpError(409, 'has_warnings', { warnings });
+      }
+      for (const report of fresh) {
+        const hash = sha256(Buffer.from(JSON.stringify(report))).toString('hex');
+        const reportId = await insertReport(db, person.id, report, { name: cleanName, hash, version: IMPORTED });
+        if (reportId) await insertResults(db, user.id, reportId, report);
+      }
+      return fresh.length;
+    });
+    send(response, 201, { saved: count, skipped: reports.length - count });
   }
 
   async function history({ response, user, params }) {
@@ -117,7 +199,8 @@ export function reportRoutes({ pool, fileKey }) {
   async function loadHistory(person, user) {
     const reports = await pool.query(
       `select id, lab, collected_on as "collectedOn", report_number as "reportNumber",
-         requested_by as "requestedBy", notes, warnings, file_name as "fileName"
+         requested_by as "requestedBy", notes, warnings, file_name as "fileName",
+         parser_version = 'import' as imported
        from report where person_id = $1 order by collected_on, id`,
       [person.id],
     );
@@ -148,7 +231,7 @@ export function reportRoutes({ pool, fileKey }) {
   async function ownReport(user, id) {
     const { rows } = await pool.query(
       `select r.id, r.file_name, r.file_sha256, f.iv, f.tag, f.content
-       from report r join person p on p.id = r.person_id join report_file f on f.report_id = r.id
+       from report r join person p on p.id = r.person_id left join report_file f on f.report_id = r.id
        where r.id = $1 and p.user_id = $2`,
       [Number(id), user.id],
     );
@@ -158,6 +241,8 @@ export function reportRoutes({ pool, fileKey }) {
 
   async function download({ response, user, params }) {
     const report = await ownReport(user, params.id);
+    // An imported report has no file.
+    if (!report.content) throw new HttpError(404, 'not_found');
     const file = decrypt(fileKey, report, `${user.id}:${report.file_sha256}`);
     send(response, 200, file, {
       'content-type': 'application/pdf',
@@ -174,6 +259,8 @@ export function reportRoutes({ pool, fileKey }) {
   return [
     ['POST', '/api/parse', preview],
     ['POST', '/api/people/:id/reports', save],
+    ['POST', '/api/import/preview', previewImport],
+    ['POST', '/api/people/:id/import', saveImport],
     ['GET', '/api/people/:id/history', history],
     ['GET', '/api/people/:id/export', exportPerson],
     ['GET', '/api/reports/:id/file', download],

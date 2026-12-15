@@ -55,3 +55,11 @@ A Settings page now holds the theme and the language, which moved off the Accoun
 theme, Gota, still follows the device, while Dark and Light override it, and the choice is saved in
 the account. Their page and text colours were copied from the owner's themes repository rather than
 taken as a dependency, because that package is private and this repository is public (GOTA-29).
+
+## Era 7 — Reports no parser can read (15 December 2026)
+
+Scanned reports have no text to parse, and the per-person JSON format already documented had nothing
+reading it. The Add page now takes such a file, and saves only after the user says the values were
+checked against the original. The server checks the file itself, on preview and again on save: a
+file off the format is refused whole, while a value that contradicts its printed text or its flag is
+a warning. A schema validator was rejected as a new dependency (GOTA-31).

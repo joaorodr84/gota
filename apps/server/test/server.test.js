@@ -6,6 +6,7 @@ import { createApp } from '../src/app.js';
 import { hashPassword } from '../src/crypto.js';
 import { createPool, migrate } from '../src/db.js';
 import { affideaPdf } from './make-pdf.js';
+import { readFile } from 'node:fs/promises';
 
 const url = process.env.TEST_DATABASE_URL;
 const skip = url ? false : 'TEST_DATABASE_URL is not set';
@@ -175,6 +176,33 @@ test('the theme is kept in the account and only its owner changes', { skip }, as
   assert.equal((await call(rui, 'GET', '/api/me')).json.theme, 'gota');
   assert.equal((await call(ana, 'PATCH', '/api/me', { body: { theme: 'pink' } })).status, 400);
   assert.equal((await call(null, 'PATCH', '/api/me', { body: { theme: 'dark' } })).status, 401);
+});
+
+test('a data file is previewed, saved once and has no PDF', { skip }, async () => {
+  const data = JSON.parse(await readFile(new URL('../../../docs/report-data.example.json', import.meta.url), 'utf8'));
+  const person = (await call(ana, 'POST', '/api/people', { body: { name: 'Pessoa Importada' } })).json;
+  const path = `/api/people/${person.id}/import`;
+  const preview = await call(ana, 'POST', '/api/import/preview', { body: { data } });
+  assert.equal(preview.status, 200);
+  assert.deepEqual(preview.json.reports[0].savedFor, []);
+
+  assert.deepEqual((await call(ana, 'POST', path, { body: { data, fileName: 'x.json' } })).json, { saved: 1, skipped: 0 });
+  assert.deepEqual((await call(ana, 'POST', path, { body: { data } })).json, { saved: 0, skipped: 1 });
+  const history = (await call(ana, 'GET', `/api/people/${person.id}/history`)).json;
+  assert.equal(history.reports[0].imported, true);
+  assert.equal(history.results.length, 4);
+  const [report] = history.reports;
+  assert.equal((await call(ana, 'GET', `/api/reports/${report.id}/file`)).status, 404);
+  assert.equal((await call(rui, 'POST', path, { body: { data } })).status, 404);
+  assert.equal((await call(ana, 'DELETE', `/api/reports/${report.id}`)).status, 204);
+
+  data.reports[0].results[0].value = 140;
+  assert.equal((await call(ana, 'POST', path, { body: { data } })).status, 409);
+  assert.equal((await call(ana, 'POST', `${path}?acceptWarnings=1`, { body: { data } })).status, 201);
+  data.reports[0].results[0].unit = 'g/L';
+  const refused = await call(ana, 'POST', path, { body: { data } });
+  assert.equal(refused.status, 422);
+  assert.equal(refused.json.problems.length, 1);
 });
 
 test('changing the password signs out the other sessions', { skip }, async () => {

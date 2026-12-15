@@ -44,6 +44,22 @@ Dates are written `YYYY-MM-DD`.
 | `printed` | `value` and `unit` exactly as on the report, the value with its decimal comma |
 | `alternate` | Optional. The same measurement in a second unit, with its own `reference` |
 
+## Importing into the app
+
+On the Add page, drop the file or choose it. The app shows every value, and saves once you confirm
+you checked them against the original report. This is how a scanned report gets in: read it
+outside the app, write it in this format, check it.
+
+- Nothing is saved if the file does not follow the format. `lab` must be one of `labeto`,
+  `testit`, `affidea`, `chau` or `unilabs`, and a numeric value must be in the unit the
+  [test catalogue](../apps/parsers/src/catalog.js) stores.
+- A value that differs from its `printed` text, a `flag` that differs from what the value and
+  range give, and a test listed twice are warnings, to check in the original.
+- Urine density written as 1.015 is stored as 1015.
+- A report already saved for that person (same lab, date and number) is left out.
+- `earlierResults` are not imported.
+- An imported report has no PDF to download.
+
 ## Earlier results
 
 Each entry has the `collectedOn` of the old sample, `takenFrom` (the collection dates of the

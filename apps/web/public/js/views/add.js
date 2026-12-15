@@ -4,6 +4,7 @@ import { h } from '../dom.js';
 import { formatDate, formatNumber, language, t } from '../i18n.js';
 import { LABS } from '../model.js';
 import { CATALOG } from '../../shared/catalog.js';
+import { importPanel } from './import.js';
 
 const MARKS = { ready: '✓', saved: '✓', already: '–', warnings: '!', noDate: '!' };
 
@@ -24,6 +25,8 @@ export function addView({ people, selectPerson, refreshPeople }) {
   // Grows when a person is created here, so later files find them.
   const known = [...people];
   const list = h('div', {});
+  // Data files stand apart: each holds one person and is checked and saved on its own.
+  const imports = h('div', {});
   // One save at a time, which is also what makes a new person be created only once.
   let busy = false;
 
@@ -122,6 +125,10 @@ export function addView({ people, selectPerson, refreshPeople }) {
 
   function take(files) {
     for (const file of files) {
+      if (/\.json$/i.test(file.name)) {
+        imports.append(importPanel(file, { known, selectPerson, refreshPeople }));
+        continue;
+      }
       const item = { file };
       items.push(item);
       api('POST', '/parse', { file })
@@ -132,7 +139,7 @@ export function addView({ people, selectPerson, refreshPeople }) {
     draw();
   }
 
-  const input = h('input', { type: 'file', accept: 'application/pdf', multiple: true, hidden: true, onchange: () => { take(input.files); input.value = ''; } });
+  const input = h('input', { type: 'file', accept: 'application/pdf,.json', multiple: true, hidden: true, onchange: () => { take(input.files); input.value = ''; } });
   const zone = h('div', {
     class: 'drop',
     ondragover: (e) => { e.preventDefault(); zone.classList.add('over'); },
@@ -143,5 +150,5 @@ export function addView({ people, selectPerson, refreshPeople }) {
     h('button', { class: 'primary', onclick: () => input.click() }, t('chooseFiles')),
     input,
   );
-  return [h('h1', {}, t('addReports')), h('p', { class: 'muted' }, t('labsRead')), zone, list];
+  return [h('h1', {}, t('addReports')), h('p', { class: 'muted' }, t('labsRead')), zone, imports, list];
 }

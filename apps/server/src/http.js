@@ -16,12 +16,12 @@ export async function readBody(request, limit) {
   return Buffer.concat(chunks);
 }
 
-export async function readJson(request) {
+export async function readJson(request, limit = 100_000) {
   if (!String(request.headers['content-type']).startsWith('application/json')) {
     throw new HttpError(415, 'expected_json');
   }
   try {
-    const value = JSON.parse((await readBody(request, 100_000)).toString('utf8'));
+    const value = JSON.parse((await readBody(request, limit)).toString('utf8'));
     if (value && typeof value === 'object' && !Array.isArray(value)) return value;
   } catch (error) {
     if (error instanceof HttpError) throw error;

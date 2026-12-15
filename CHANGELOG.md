@@ -27,6 +27,16 @@ Open work is listed in [TODO.md](TODO.md).
 - A Settings page offers three themes: Gota, the default, which still follows the
   device, and Dark and Light, which override it. The theme is saved in the
   account, while the sign-in screen always uses Gota.
+- The Add page takes a `.json` file in the documented per-person format, so scans
+  and other reports that no parser reads can get in. Every value is shown, and
+  saved only after you tick that you checked it against the original report.
+- A JSON file that does not follow the format is refused whole, while values that
+  contradict each other are warnings to check in the original before saving.
+- Importing skips reports already saved for that person (same lab, date and
+  number), and uploading the PDF of an imported report is refused until the
+  imported one is deleted.
+- Imported reports are marked as such in the report list and have no PDF to
+  download. Earlier results listed in the file are not imported.
 
 ### Changed
 

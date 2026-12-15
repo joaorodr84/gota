@@ -56,6 +56,7 @@ button:disabled { opacity: .5; cursor: default; }
 label { display: grid; gap: .25rem; font-weight: 600; }
 .stack { display: grid; gap: .9rem; max-width: 22rem; }
 label.inline { display: flex; align-items: center; gap: .5rem; font-weight: 400; }
+label.inline + button { margin-top: .75rem; }
 .row { display: flex; flex-wrap: wrap; align-items: end; gap: .75rem 1.25rem; }
 .panel { background: var(--surface); border: 1px solid var(--line); border-radius: 10px; padding: 1.25rem; margin: 1rem 0; }
 .error { color: var(--out); font-weight: 600; }
