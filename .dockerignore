@@ -7,6 +7,8 @@ reports/
 samples/
 *.pdf
 *.dump
+backups/
+*.gotabk
 
 # Not needed to run the server.
 .git

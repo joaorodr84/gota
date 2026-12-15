@@ -12,3 +12,5 @@ dist/
 
 # Database backups hold health data
 *.dump
+backups/
+*.gotabk

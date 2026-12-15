@@ -19,11 +19,12 @@ if (existsSync(env)) {
       `POSTGRES_PASSWORD=${password}`,
       `DATABASE_URL=postgres://gota:${password}@127.0.0.1:5433/gota`,
       `GOTA_FILE_KEY=${randomBytes(32).toString('hex')}`,
+      `GOTA_BACKUP_KEY=${randomBytes(32).toString('hex')}`,
       '',
     ].join('\n'),
     { mode: 0o600 },
   );
-  console.log('Wrote .env. Keep a copy of GOTA_FILE_KEY in your password manager: without it the stored PDFs cannot be opened.');
+  console.log('Wrote .env. Keep a copy of GOTA_FILE_KEY and GOTA_BACKUP_KEY in your password manager: without the first the stored PDFs cannot be opened, without the second a backup cannot be.');
 }
 
 if (!process.argv.includes('--no-docker')) {

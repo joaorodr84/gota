@@ -87,6 +87,18 @@ Open work is listed in [TODO.md](TODO.md).
 - The server answers `GET /health` (and `HEAD`) so a hosting platform can check
   that Gota is running. It replies 200 when the database responds within 2
   seconds and 503 otherwise, always with an empty body, so it reveals no data.
+- `npm run backup` writes the whole database to one encrypted file. Sessions and
+  sign-in locks are not included.
+- `npm run restore -- <file>` loads a backup into an empty database. It never
+  merges with or overwrites existing data, and it is all or nothing.
+- `npm run restore -- --verify <file>` loads a backup into a scratch schema,
+  checks the row counts and that every sealed value opens with the file's key,
+  then drops the scratch schema, so a backup can be tested without touching real
+  data.
+- Backups need a new key, `GOTA_BACKUP_KEY`. `npm run setup` writes it into a new
+  `.env`; an older `.env` must have it added by hand. See `docs/backup.md`.
+  Sending the file off the host, keeping old backups and scheduling are not
+  included yet.
 
 ### Changed
 
