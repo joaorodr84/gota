@@ -15,7 +15,6 @@ git log --oneline | grep -oE 'GOTA-[0-9]+' | sort -t- -k2 -n | tail -1
 
 | ID | Pri | Task | Status | Commit |
 | --- | --- | --- | --- | --- |
-| GOTA-51 | P2 | Write the message to send to the pharmacy | open | — |
 | GOTA-52 | P2 | Make the medication table as a PDF | open | — |
 | GOTA-53 | P2 | Import an existing medication spreadsheet | open | — |
 | GOTA-54 | P3 | Write the request for a new prescription | open | — |
@@ -32,6 +31,7 @@ git log --oneline | grep -oE 'GOTA-[0-9]+' | sort -t- -k2 -n | tail -1
 
 | ID | Pri | Task | Status | Date | Commit |
 | --- | --- | --- | --- | --- | --- |
+| GOTA-51 | P2 | Write the message to send to the pharmacy | done | 2026-12-15 | — |
 | GOTA-45 | P2 | Export reminders to a calendar | done | 2026-12-15 | — |
 | GOTA-44 | P2 | Forecast when to buy and when to ask for a new prescription | done | 2026-12-15 | — |
 | GOTA-48 | P2 | Record each pharmacy visit | done | 2026-12-15 | — |

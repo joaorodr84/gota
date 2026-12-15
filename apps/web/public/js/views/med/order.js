@@ -1,0 +1,46 @@
+import { h } from '../../dom.js';
+import { t } from '../../i18n.js';
+import { forecast, localToday, openLines, pharmacyRequest, pharmacyText, title } from '../../meds.js';
+import { copyBox } from './copy.js';
+import { workedOut } from './todo.js';
+
+export function orderTab({ data, person, maxMonths }) {
+  const today = localToday();
+  const open = openLines(data, today);
+  const rows = data.medicines
+    .filter((m) => m.inUse)
+    .map((medicine) => ({ medicine, left: open.filter((l) => l.item.medicineId === medicine.id).reduce((n, l) => n + l.left, 0) }))
+    .filter((row) => row.left > 0)
+    .sort((a, b) => title(a.medicine).localeCompare(title(b.medicine)));
+  if (rows.length === 0) return [h('p', {}, t('nothingToCollect'))];
+
+  const box = copyBox(t('pharmacyMessage'));
+  const warnings = h('ul', { class: 'warnings', role: 'status' });
+  const output = h('section', { class: 'panel', hidden: true }, h('h2', {}, t('pharmacyMessage')), warnings, box.element);
+
+  function write() {
+    const wanted = new Map(rows.map((r) => [r.medicine.id, Math.max(0, Math.floor(Number(r.input.value) || 0))]));
+    const request = pharmacyRequest(data, wanted, today, maxMonths);
+    output.hidden = request.groups.length === 0;
+    warnings.replaceChildren(...request.warnings.map((w) =>
+      h('li', {}, t(`warn_${w.type}`, { name: title(w.medicine), count: w.count, months: w.months }))));
+    box.set(pharmacyText(request.groups, person.name));
+  }
+
+  for (const row of rows) {
+    row.input = h('input', { type: 'number', min: 0, max: row.left, step: 1, value: 0, inputmode: 'numeric', 'aria-label': title(row.medicine), oninput: write });
+    const move = (by) => {
+      row.input.value = Math.min(row.left, Math.max(0, Number(row.input.value) + by));
+      write();
+    };
+    row.element = h('li', {},
+      h('div', {}, title(row.medicine), h('div', { class: 'muted' }, workedOut({ medicine: row.medicine, forecast: forecast(data, row.medicine, today) }))),
+      h('div', { class: 'stepper' },
+        h('button', { type: 'button', 'aria-label': `${t('less')}: ${title(row.medicine)}`, onclick: () => move(-1) }, '−'),
+        row.input,
+        h('button', { type: 'button', 'aria-label': `${t('more')}: ${title(row.medicine)}`, onclick: () => move(1) }, '+'),
+      ),
+    );
+  }
+  return [h('p', {}, t('chooseToBuy')), h('ul', { class: 'lines' }, rows.map((r) => r.element)), output];
+}

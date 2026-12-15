@@ -3,11 +3,12 @@ import { api } from '../api.js';
 import { h } from '../dom.js';
 import { t } from '../i18n.js';
 import { medicinesTab } from './med/medicines.js';
+import { orderTab } from './med/order.js';
 import { prescriptionsTab } from './med/prescriptions.js';
 import { todoTab } from './med/todo.js';
 import { visitsTab } from './med/visits.js';
 
-const TABS = { todo: todoTab, medicines: medicinesTab, prescriptions: prescriptionsTab, visits: visitsTab };
+const TABS = { todo: todoTab, order: orderTab, medicines: medicinesTab, prescriptions: prescriptionsTab, visits: visitsTab };
 
 export async function medicationView(ctx) {
   const { person, tab } = ctx;

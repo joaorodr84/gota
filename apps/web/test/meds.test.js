@@ -1,7 +1,7 @@
 // Every name and number here is invented.
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { actions, dose, forecast, isExpired, packagesLeft, perDay, unitsAtHome } from '../public/js/meds.js';
+import { actions, dose, forecast, isExpired, packagesLeft, perDay, pharmacyRequest, pharmacyText, unitsAtHome } from '../public/js/meds.js';
 
 test('units per day follow the schedule', () => {
   assert.equal(perDay({ kind: 'daily', breakfast: 1, lunch: 0, snack: 0, dinner: 0.5, bedtime: 0 }), 1.5);
@@ -63,4 +63,35 @@ test('actions come soonest first and warn the chosen days early', () => {
   assert.deepEqual(none.map((a) => [a.type, a.date]), [['renew', '2030-01-04']]);
   const unknown = actions({ ...data(), medicines: [{ ...medicine, atHome: null }] }, '2030-01-01', 7);
   assert.equal(unknown[0].type, 'count');
+});
+
+const twoPrescriptions = {
+  medicines: [{ ...medicine, brand: 'Marca Inventada' }],
+  prescriptions: [
+    { id: 1, issuedOn: '2030-02-01', doctor: 'Dr. Exemplo', reason: 'Medicação habitual', number: '0000 0000 0000 0000 000', accessCode: '000000', optionCode: '0000',
+      items: [{ id: 'a', medicineId: 1, packages: 4, collectedBefore: 0, validUntil: '2031-02-01' }] },
+    { id: 2, issuedOn: '2030-01-05', doctor: 'Dra. Inventada', reason: '', number: '', accessCode: '', optionCode: '',
+      items: [{ id: 'b', medicineId: 1, packages: 1, collectedBefore: 0, validUntil: '2030-06-01' }] },
+  ],
+  visits: [],
+};
+
+test('the pharmacy text takes from the prescription that expires first', () => {
+  const { groups, warnings } = pharmacyRequest(twoPrescriptions, new Map([[1, 2]]), '2030-03-01', 2);
+  assert.deepEqual(warnings, []);
+  assert.equal(pharmacyText(groups, 'Maria Exemplo'), [
+    'Maria Exemplo - 05/01/2030 - Dra. Inventada',
+    '- 1x Exemplamina 20 mg (Marca Inventada)',
+    '',
+    'Maria Exemplo - 01/02/2030 - Dr. Exemplo - Medicação habitual',
+    'Número de receita: 0000 0000 0000 0000 000',
+    'Código de acesso e dispensa: 000000',
+    'Código de direito de opção: 0000',
+    '- 1x Exemplamina 20 mg (Marca Inventada)',
+  ].join('\n'));
+});
+
+test('asking for more than is left, or than two months, is warned', () => {
+  const { warnings } = pharmacyRequest(twoPrescriptions, new Map([[1, 9]]), '2030-03-01', 2);
+  assert.deepEqual(warnings.map((w) => [w.type, w.count ?? w.months]), [['short', 4], ['over', 2]]);
 });

@@ -149,3 +149,50 @@ export function actions(data, today, warnDays) {
   }
   return list.sort((a, b) => a.date.localeCompare(b.date) || title(a.medicine).localeCompare(title(b.medicine)));
 }
+
+/** 15/01/2030: how dates are written in the Portuguese texts. */
+export const ptDate = (iso) => iso.split('-').reverse().join('/');
+
+/**
+ * Shares the packages wanted of each medicine among its prescriptions, the one expiring first
+ * first. `wanted` maps a medicine id to a number of packages.
+ */
+export function pharmacyRequest(data, wanted, today, maxMonths) {
+  const groups = new Map();
+  const warnings = [];
+  const open = openLines(data, today);
+  for (const medicine of data.medicines) {
+    const asked = wanted.get(medicine.id) ?? 0;
+    if (asked === 0) continue;
+    let missing = asked;
+    let size = null;
+    for (const line of open.filter((l) => l.item.medicineId === medicine.id)) {
+      const count = Math.min(missing, line.left);
+      if (count === 0) break;
+      missing -= count;
+      size ??= packageSize(medicine, line.item);
+      const group = groups.get(line.prescription.id) ?? { prescription: line.prescription, lines: [] };
+      const brand = line.item.brand ?? medicine.brand;
+      group.lines.push({ count, label: brand ? `${title(medicine)} (${brand})` : title(medicine) });
+      groups.set(line.prescription.id, group);
+    }
+    if (missing > 0) warnings.push({ type: 'short', medicine, count: missing });
+    const rate = perDay(medicine.schedule);
+    if (rate > 0 && size !== null && (asked * size) / rate > maxMonths * DAYS_IN_MONTH) {
+      warnings.push({ type: 'over', medicine, months: maxMonths });
+    }
+  }
+  return { groups: [...groups.values()], warnings };
+}
+
+/** The text to paste into an email to the pharmacy, in Portuguese. Format in docs/medication.md. */
+export const pharmacyText = (groups, personName) =>
+  groups
+    .map(({ prescription: p, lines }) => [
+      [personName, ptDate(p.issuedOn), p.doctor, p.reason].filter(Boolean).join(' - '),
+      p.number && `Número de receita: ${p.number}`,
+      p.accessCode && `Código de acesso e dispensa: ${p.accessCode}`,
+      p.optionCode && `Código de direito de opção: ${p.optionCode}`,
+      ...lines.map((line) => `- ${line.count}x ${line.label}`),
+    ].filter(Boolean).join('\n'))
+    .join('\n\n');
