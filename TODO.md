@@ -10,6 +10,7 @@ Every item has a `[P1]`–`[P4]` tag, assigned when it is added. **P1** do next 
 
 ## Backlog
 
+- **GOTA-35 · [P2]** Default person. A "Make default" button on each person of the People page, with the current default marked. The app opens on that person; the header picker still switches without changing the default. Saved in the account. With no default, or when the default person is deleted, it opens on the first by name, as today.
 - **GOTA-32 · [P3]** Make the comparison easier to reach, read on a phone and print:
   - A layout for narrow screens, where a value and its unit now break over two lines.
   - A "What changed since the previous report" link in the report list.
