@@ -10,3 +10,4 @@ Every item has a `[P1]`–`[P4]` tag, assigned when it is added. **P1** do next 
 
 ## Backlog
 
+- **GOTA-24 · [P3]** Read scanned reports (images with no text): a Unilabs report and a LABETO one have no text layer. Needs OCR, and every value confirmed by hand before saving.

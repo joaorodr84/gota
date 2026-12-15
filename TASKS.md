@@ -3,7 +3,7 @@
 Every task carries an ID of the form `GOTA-<n>`. IDs are assigned once, never reused, and never
 renumbered.
 
-**Next ID to assign: `GOTA-24`**
+**Next ID to assign: `GOTA-25`**
 
 If this file and history ever disagree, history wins:
 
@@ -15,6 +15,7 @@ git log --oneline | grep -oE 'GOTA-[0-9]+' | sort -t- -k2 -n | tail -1
 
 | ID | Pri | Task | Status | Commit |
 | --- | --- | --- | --- | --- |
+| GOTA-24 | P3 | Read scanned reports (images with no text), with every value confirmed by hand | open | — |
 
 ## Done
 
