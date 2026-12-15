@@ -17,4 +17,5 @@ Every item has a `[P1]`–`[P4]` tag, assigned when it is added. **P1** do next 
   - The two compared dates highlighted in an opened test's chart and history.
   - The time between the two reports.
   - A print style, to take a comparison to an appointment.
+- **GOTA-39 · [P3]** Read prescription guides, as [docs/prescription-guide.md](docs/prescription-guide.md) describes: a parser with invented fixtures, then saving each person's guides and listing their medicines. The access code, option code and QR codes are never read or exported. More sample guides are needed to settle the spec's unknowns.
 - **GOTA-24 · [P3]** Read scanned reports (images with no text): a Unilabs report and a LABETO one have no text layer. Needs OCR, and every value confirmed by hand before saving.
