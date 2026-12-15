@@ -214,6 +214,23 @@ tr.is-compared td { background: var(--band); }
 }
 
 /* On paper: black on white, without menus or controls, to take to an appointment. */
+/* A scanned report: the page stays in view while its values are typed beside it. */
+.scan { display: grid; grid-template-columns: minmax(0, 1.2fr) minmax(0, 1fr); gap: 1.25rem; align-items: start; }
+.scan-pages { position: sticky; top: .5rem; max-height: calc(100vh - 1rem); overflow: auto; }
+.scan-pages img { width: 100%; display: block; border: 1px solid var(--line); margin-bottom: .5rem; }
+.scan label { margin-bottom: .75rem; }
+.scan-row { border: 1px solid var(--line); border-radius: 8px; margin: 0 0 .75rem; padding: .75rem; min-width: 0; }
+.scan-row select, .scan input { width: 100%; min-width: 0; }
+.scan input[type="checkbox"] { width: auto; }
+.scan-values { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: .5rem; margin-top: .5rem; }
+.scan-problem { margin: 0 0 .5rem; }
+.scan-problem:empty { display: none; }
+@media (max-width: 45rem) {
+  .scan { grid-template-columns: minmax(0, 1fr); }
+  /* Over the form, a third of the screen, scrolled on its own. */
+  .scan-pages { max-height: 35vh; z-index: 1; background: var(--surface); }
+}
+
 @media print {
   :root, :root[data-theme='dark'], :root[data-theme='light'] {
     --page: #fff; --surface: #fff; --ink: #000; --muted: #444; --line: #bbb; --brand: #0e5a63; --band: #cfe3e5; --out: #a93a08; --out-soft: #fbeadf;

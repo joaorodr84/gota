@@ -17,7 +17,8 @@ export const asText = (pages) =>
     .flatMap((words) => toLines(words).map((l) => l.words.map((w) => w.text).join(' ')))
     .join('\n');
 
-export function parseReport(pages) {
+/** `scanned` relaxes what OCR cannot be relied on to keep; see parseWithLab. */
+export function parseReport(pages, options) {
   const text = asText(pages);
   const matching = LABS.filter((lab) => lab.detect(text));
   if (matching.length !== 1) {
@@ -29,7 +30,7 @@ export function parseReport(pages) {
   }
   const [lab] = matching;
   const report = lab.report(text, pages[0]);
-  const parsed = parseWithLab(lab, pages);
+  const parsed = parseWithLab(lab, pages, options);
   if (!report.collectedOn) parsed.warnings.push('collection date not found');
   return { lab: lab.id, ...report, ...parsed };
 }

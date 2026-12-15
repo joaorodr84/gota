@@ -6,6 +6,7 @@ import { HttpError, readBody, readJson, send } from '../http.js';
 import { checkImport, sameReport } from '../import.js';
 import { exportMedication } from './medication.js';
 import { ownPerson } from './people.js';
+import { MAX_SCAN_PAGES, ocrPdf } from '../scan.js';
 
 export const MAX_PDF_BYTES = 10 * 1024 * 1024;
 const PARSER_VERSION = '0.1.0';
@@ -15,8 +16,7 @@ const IMPORTED = 'import';
 const EARLIER = 'import-earlier';
 const MAX_IMPORT_BYTES = 2 * 1024 * 1024;
 
-/** The upload is parsed here every time: results sent by a browser are never trusted. */
-async function readReport(request) {
+async function readPdf(request) {
   const file = await readBody(request, MAX_PDF_BYTES);
   if (!file.subarray(0, 5).equals(Buffer.from('%PDF-'))) throw new HttpError(415, 'not_a_pdf');
   let pages;
@@ -26,6 +26,13 @@ async function readReport(request) {
   } catch {
     throw new HttpError(422, 'unreadable_pdf');
   }
+  return { file, pages };
+}
+
+/** The upload is parsed here every time: results sent by a browser are never trusted. */
+async function readReport(request) {
+  const { file, pages } = await readPdf(request);
+  if (pages.every((words) => words.length === 0)) throw new HttpError(422, 'scanned_pdf');
   let parsed;
   try {
     parsed = parseReport(pages);
@@ -139,6 +146,20 @@ function checked(data) {
 }
 
 export function reportRoutes({ pool, fileKey }) {
+  // A draft only: nothing is stored, and a lab without a parser still gets its page pictures.
+  async function scan({ request, response }) {
+    const { file, pages } = await readPdf(request);
+    if (pages.length > MAX_SCAN_PAGES) throw new HttpError(422, 'too_many_pages');
+    const read = await ocrPdf(file, pages.length);
+    let parsed = null;
+    try {
+      parsed = parseReport(read.pages, { scanned: true });
+    } catch {
+      // No parser knows it: the user types the values beside the pictures.
+    }
+    send(response, 200, { parsed, images: read.images });
+  }
+
   async function preview({ request, response, user }) {
     const { parsed, hash } = await readReport(request);
     const { rows: people } = await pool.query(
@@ -311,6 +332,7 @@ export function reportRoutes({ pool, fileKey }) {
 
   return [
     ['POST', '/api/parse', preview],
+    ['POST', '/api/scan', scan],
     ['POST', '/api/people/:id/reports', save],
     ['POST', '/api/import/preview', previewImport],
     ['POST', '/api/people/:id/import', saveImport],

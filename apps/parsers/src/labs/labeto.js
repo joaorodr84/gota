@@ -99,5 +99,5 @@ export default {
   id: 'labeto',
   name: 'LABETO — Beatriz Godinho',
   // Chau's reports carry the same web address in the footer.
-  detect: (text) => /beatrizgodinho|L A B E T O/i.test(text) && !/C H A U/.test(text),
+  detect: (text) => /beatrizgodinho|L A B E T O|\bLABETO\b/i.test(text) && !/C H A U/.test(text),
 };

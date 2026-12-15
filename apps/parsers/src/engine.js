@@ -87,7 +87,7 @@ function measure(testId, printed, printedUnit, range, warn, lab) {
 
 const NUMBERS = /[<>]?\s*\d+(?:,\d+)?/g;
 
-export function parseWithLab(lab, pages) {
+export function parseWithLab(lab, pages, { scanned = false } = {}) {
   const results = [];
   const notes = [];
   const warnings = [];
@@ -107,8 +107,14 @@ export function parseWithLab(lab, pages) {
 
   pages.forEach((words, pageIndex) => {
     const lines = toLines(words, lab.lineTolerance);
-    const header = lines.findIndex((l) => l.words.some((w) => lab.tableHeader.test(w.text)));
-    if (header === -1) {
+    let header = lines.findIndex((l) => l.words.some((w) => lab.tableHeader.test(w.text)));
+    // OCR often loses the header (small or boxed text). A scan is then read from its first
+    // section heading; a PDF with a text layer is not, since there the header cannot go missing.
+    if (header === -1 && scanned) {
+      const first = lines.findIndex((l) => lab.sections.some((s) => s.pattern.test(l.words.map((w) => w.text).join(' '))));
+      if (first !== -1) header = first - 1;
+    }
+    if (header === -1 && !(scanned && lines.some((l) => lab.sections.some((s) => s.pattern.test(l.words.map((w) => w.text).join(' ')))))) {
       warn(`page ${pageIndex + 1}: table header not found, page not read`);
       return;
     }

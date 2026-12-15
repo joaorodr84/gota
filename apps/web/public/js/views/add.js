@@ -5,6 +5,7 @@ import { formatDate, formatNumber, language, t } from '../i18n.js';
 import { LABS } from '../model.js';
 import { CATALOG } from '../../shared/catalog.js';
 import { importPanel } from './import.js';
+import { scanPanel } from './scan.js';
 
 const MARKS = { ready: '✓', saved: '✓', already: '–', warnings: '!', noDate: '!' };
 
@@ -119,8 +120,16 @@ export function addView({ people, selectPerson, refreshPeople }) {
       h('section', { class: 'panel' },
         h('h2', {}, item.file.name),
         item.unread ? h('p', { class: 'error', role: 'alert' }, t(item.unread)) : h('p', { class: 'muted' }, t('reading')),
+        item.unread === 'scanned_pdf' && h('button', { class: 'primary', onclick: () => readScan(item) }, t('readScan')),
       ));
     list.replaceChildren(...unparsed, ...groupReports(items.filter((i) => i.report)).map(groupPanel));
+  }
+
+  // The scan gets its own panel, which outlives the list being redrawn.
+  function readScan(item) {
+    items.splice(items.indexOf(item), 1);
+    imports.append(scanPanel(item.file, { known, selectPerson, refreshPeople }));
+    draw();
   }
 
   function take(files) {

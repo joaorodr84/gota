@@ -46,6 +46,8 @@ Dates are written `YYYY-MM-DD`.
 
 ## Importing into the app
 
+A scanned PDF can also be read inside the app: see [scans.md](scans.md).
+
 On the Add page, drop the file or choose it. The app shows every value, and saves once you confirm
 you checked them against the original report. This is how a scanned report gets in: read it
 outside the app, write it in this format, check it.

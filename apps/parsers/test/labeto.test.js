@@ -1,6 +1,8 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
+import { parseWithLab } from '../src/engine.js';
 import { parseReport } from '../src/index.js';
+import labeto from '../src/labs/labeto.js';
 import { byId, page } from './helpers.js';
 
 const header = [
@@ -80,4 +82,14 @@ test('separates urine from blood and reads both sediment limits', () => {
   assert.equal(r.urine_leucocytes.comparator, '<');
   assert.deepEqual(r.urine_leucocytes.reference, { low: null, high: 28.6 });
   assert.deepEqual(r.urine_leucocytes.alternate.reference, { low: null, high: 6.5 });
+});
+
+test('a scan that lost its table header is read from the first section', () => {
+  const word = (x, y, text) => ({ x, y, text });
+  const page = [
+    word(260, 250, 'QUÍMICA CLÍNICA'),
+    word(40, 280, 'Glicemia'), word(249, 280, '96'), word(325, 280, 'mg/dL'), word(400, 280, '70 - 110'),
+  ];
+  assert.equal(parseWithLab(labeto, [page]).results.length, 0);
+  assert.equal(parseWithLab(labeto, [page], { scanned: true }).results[0].value, 96);
 });
