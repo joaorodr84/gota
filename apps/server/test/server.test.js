@@ -225,3 +225,17 @@ test('changing the password signs out the other sessions', { skip }, async () =>
   assert.equal((await call(rui, 'POST', '/api/logout')).status, 204);
   assert.equal((await call(rui, 'GET', '/api/me')).status, 401);
 });
+
+test('the default person is saved in the account, only for your own, and cleared with them', { skip }, async () => {
+  const made = (await call(ana, 'POST', '/api/people', { body: { name: 'Pessoa Predefinida' } })).json;
+  const set = (cookie, id) => call(cookie, 'PATCH', '/api/me', { body: { defaultPersonId: id } });
+  assert.equal((await set(rui, made.id)).status, 404);
+  assert.equal((await set(ana, made.id)).status, 200);
+  const me = () => call(ana, 'GET', '/api/me').then((r) => r.json);
+  assert.equal((await me()).defaultPersonId, made.id);
+  // Changing the theme leaves it alone.
+  await call(ana, 'PATCH', '/api/me', { body: { theme: 'dark' } });
+  assert.equal((await me()).defaultPersonId, made.id);
+  await call(ana, 'DELETE', `/api/people/${made.id}`);
+  assert.equal((await me()).defaultPersonId, null);
+});

@@ -1,5 +1,6 @@
 import { hashPassword, newToken, sha256, verifyPassword } from '../crypto.js';
 import { HttpError, readJson, send } from '../http.js';
+import { ownPerson } from './people.js';
 
 const SESSION_DAYS = 7;
 const MAX_FAILURES = 5;
@@ -17,7 +18,7 @@ export async function currentUser(pool, request) {
   const token = tokenOf(request);
   if (!token) return null;
   const { rows } = await pool.query(
-    `select u.id, u.username, u.theme from session s join app_user u on u.id = s.user_id
+    `select u.id, u.username, u.theme, u.default_person_id as "defaultPersonId" from session s join app_user u on u.id = s.user_id
      where s.token_hash = $1 and s.expires_at > now()`,
     [sha256(token)],
   );
@@ -61,15 +62,33 @@ export function authRoutes({ pool, secureCookies }) {
     send(response, 204, undefined, { 'set-cookie': cookie('', 0, secureCookies) });
   }
 
+  const account = ({ username, theme, defaultPersonId }) => ({ username, theme, defaultPersonId });
+
   async function me({ response, user }) {
-    send(response, 200, { username: user.username, theme: user.theme });
+    send(response, 200, account(user));
   }
 
+  // Each field is changed only when it is sent.
   async function updateMe({ request, response, user }) {
-    const { theme } = await readJson(request);
-    if (!THEMES.includes(theme)) throw new HttpError(400, 'bad_request');
-    await pool.query('update app_user set theme = $1 where id = $2', [theme, user.id]);
-    send(response, 200, { username: user.username, theme });
+    const body = await readJson(request);
+    const next = { ...user };
+    if ('theme' in body) {
+      if (!THEMES.includes(body.theme)) throw new HttpError(400, 'bad_request');
+      next.theme = body.theme;
+    }
+    if ('defaultPersonId' in body) {
+      if (body.defaultPersonId !== null && !Number.isSafeInteger(body.defaultPersonId)) {
+        throw new HttpError(400, 'bad_request');
+      }
+      if (body.defaultPersonId !== null) await ownPerson(pool, user, body.defaultPersonId);
+      next.defaultPersonId = body.defaultPersonId;
+    }
+    await pool.query('update app_user set theme = $1, default_person_id = $2 where id = $3', [
+      next.theme,
+      next.defaultPersonId,
+      user.id,
+    ]);
+    send(response, 200, account(next));
   }
 
   async function changePassword({ request, response, user }) {

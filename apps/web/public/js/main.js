@@ -11,13 +11,15 @@ import { settingsView } from './views/settings.js';
 
 const VIEWS = { results: resultsView, reports: reportsView, add: addView, people: peopleView, settings: settingsView, account: accountView };
 const root = document.getElementById('app');
-const state = { username: null, theme: 'gota', people: [], personId: null };
+const state = { username: null, theme: 'gota', people: [], personId: null, defaultPersonId: null };
 let drawing = 0;
 
 // "#/results/12" is the results page showing report 12; "#/results/12/7" compares it with 7.
 const route = () => location.hash.slice(2).split('/');
 const page = () => (route()[0] in VIEWS ? route()[0] : 'results');
-const person = () => state.people.find((p) => p.id === state.personId) ?? state.people[0] ?? null;
+// The one picked, else the account's default, else the first by name.
+const find = (id) => state.people.find((p) => p.id === id);
+const person = () => find(state.personId) ?? find(state.defaultPersonId) ?? state.people[0] ?? null;
 
 // "gota" is the plain style sheet, which follows the device, so it sets no attribute.
 function applyTheme(theme) {
@@ -58,6 +60,11 @@ async function render() {
     people: state.people,
     username: state.username,
     theme: state.theme,
+    defaultPersonId: state.defaultPersonId,
+    setDefaultPerson: async (id) => {
+      state.defaultPersonId = (await api('PATCH', '/me', { json: { defaultPersonId: id } })).defaultPersonId;
+      render();
+    },
     setTheme: async (theme) => applyTheme((await api('PATCH', '/me', { json: { theme } })).theme),
     refreshPeople,
     selectPerson: (id) => (state.personId = id),
@@ -86,6 +93,8 @@ async function start() {
   try {
     const me = await api('GET', '/me');
     state.username = me.username;
+    state.defaultPersonId = me.defaultPersonId;
+    state.personId = null;
     applyTheme(me.theme);
     await refreshPeople();
     await render();

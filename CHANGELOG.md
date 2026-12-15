@@ -16,6 +16,7 @@ Open work is listed in [TODO.md](TODO.md).
 - Importing a JSON file also saves its earlier values (old results printed by a later report), so
   they appear in the history and charts, marked as such, with the lab of the report that printed
   them.
+- A person can be made the default, and the app opens on them.
 
 ## 2026-12-15
 

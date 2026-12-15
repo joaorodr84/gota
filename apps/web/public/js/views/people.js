@@ -31,17 +31,19 @@ function personForm(person, done) {
   );
 }
 
-export function peopleView({ people, reload }) {
+export function peopleView({ people, reload, defaultPersonId, setDefaultPerson }) {
   const editor = h('div', {});
   const edit = (person) => editor.replaceChildren(personForm(person, reload));
   const rows = people.map((person) =>
     h('tr', {},
-      h('td', {}, person.name),
+      h('td', {}, person.name, person.id === defaultPersonId && h('span', { class: 'badge' }, t('defaultPerson'))),
       h('td', {}, person.birthDate ? formatDate(person.birthDate) : ''),
       h('td', {}, person.beneficiaryNumber ?? ''),
       h('td', {},
         h('div', { class: 'row' },
           h('button', { onclick: () => edit(person) }, t('edit')),
+          person.id !== defaultPersonId &&
+            h('button', { onclick: () => setDefaultPerson(person.id) }, t('makeDefault')),
           h('button', {
             class: 'danger',
             onclick: async () => {

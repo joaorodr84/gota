@@ -2,6 +2,7 @@
 export const STRINGS = {
   pt: {
     results: 'Resultados', reports: 'Relatórios', add: 'Adicionar', people: 'Pessoas', settings: 'Definições', account: 'Conta',
+    makeDefault: 'Tornar predefinida', defaultPerson: 'Predefinida',
     theme: 'Tema', themeGota: 'Gota (segue o dispositivo)', themeDark: 'Escuro', themeLight: 'Claro',
     username: 'Utilizador', password: 'Palavra-passe', signIn: 'Entrar', signOut: 'Sair',
     tagline: 'As suas análises, de todos os laboratórios, num só sítio.',
@@ -53,6 +54,7 @@ export const STRINGS = {
   },
   en: {
     results: 'Results', reports: 'Reports', add: 'Add', people: 'People', settings: 'Settings', account: 'Account',
+    makeDefault: 'Make default', defaultPerson: 'Default',
     theme: 'Theme', themeGota: 'Gota (follows the device)', themeDark: 'Dark', themeLight: 'Light',
     username: 'User name', password: 'Password', signIn: 'Sign in', signOut: 'Sign out',
     tagline: 'Your blood tests, from every lab, in one place.',

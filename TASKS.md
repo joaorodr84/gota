@@ -34,12 +34,12 @@ git log --oneline | grep -oE 'GOTA-[0-9]+' | sort -t- -k2 -n | tail -1
 | GOTA-39 | P2 | Read prescription guides, as the format spec describes | open | — |
 | GOTA-24 | P3 | Read scanned reports (images with no text), with every value confirmed by hand | open | — |
 | GOTA-32 | P3 | Make the comparison easier to reach, read on a phone and print | open | — |
-| GOTA-35 | P2 | Choose a default person, saved in the account | open | — |
 
 ## Done
 
 | ID | Pri | Task | Status | Date | Commit |
 | --- | --- | --- | --- | --- | --- |
+| GOTA-35 | P2 | Choose a default person, saved in the account | done | 2026-12-15 | — |
 | GOTA-50 | P2 | Plan the pharmacy message, medication table and phone app | done | 2026-12-15 | — |
 | GOTA-40 | P2 | Plan medication management and check for public APIs | done | 2026-12-15 | — |
 | GOTA-38 | P2 | Write the format spec for prescription guides | done | 2026-12-15 | — |
