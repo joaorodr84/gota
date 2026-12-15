@@ -24,7 +24,6 @@ git log --oneline | grep -oE 'GOTA-[0-9]+' | sort -t- -k2 -n | tail -1
 | GOTA-62 | P3 | Keep the scanned PDF with a report read by OCR | open | — |
 | GOTA-63 | P3 | Read more of a scanned page | open | — |
 | GOTA-64 | P3 | Show what changed when a new prescription arrives | open | — |
-| GOTA-85 | P2 | A runbook for deploy, rollback, restore and lost key | open | — |
 | GOTA-86 | P3 | Keep dependencies and the base image up to date | open | — |
 | GOTA-87 | P3 | A security review before the first outside user | open | — |
 
@@ -32,6 +31,7 @@ git log --oneline | grep -oE 'GOTA-[0-9]+' | sort -t- -k2 -n | tail -1
 
 | ID | Pri | Task | Status | Date | Commit |
 | --- | --- | --- | --- | --- | --- |
+| GOTA-85 | P2 | A runbook for deploy, rollback, restore and lost key | done | 2026-12-15 | — |
 | GOTA-84 | P2 | Privacy notice, impact assessment and breach procedure | done | 2026-12-15 | — |
 | GOTA-83 | P2 | Let a user export and delete their whole account | done | 2026-12-15 | — |
 | GOTA-82 | P2 | Run the alerts on a schedule on the host | done | 2026-12-15 | — |

@@ -24,6 +24,5 @@ Every item has a `[P1]`–`[P4]` tag, assigned when it is added. **P1** do next 
 
 Gota will be hosted. Order, risks and open questions: [docs/hosting-plan.md](docs/hosting-plan.md). Nothing is deployed until the P1 items are done and GOTA-87 has passed.
 
-- **GOTA-85 · [P2]** `docs/runbook.md` in plain steps: first install, deploy, roll back, restore from backup, rotate a key, add or remove a user, the server does not answer, the key is lost. Each procedure has been run once, on staging (GOTA-80), before it is written down as working.
 - **GOTA-86 · [P3]** A weekly `npm audit` and image scan, and a rule for how fast a serious finding is fixed. Pin the base image by version, and say how it is updated.
 - **GOTA-87 · [P3]** Run `/security-review` and a manual pass over sign-in, sessions, uploads, the Host and cookie checks and the headers from GOTA-72, with the server on the internet but on staging. Fix what it finds before the first outside user. Update [docs/storage-and-security.md](docs/storage-and-security.md) at the same time.
