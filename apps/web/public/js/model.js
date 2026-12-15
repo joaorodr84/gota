@@ -30,8 +30,12 @@ export function limitsFor(measurement, source, references) {
   return chosen ? { low: chosen.low, high: chosen.high, lab: chosen.lab, fallback: false } : { ...own, fallback: true };
 }
 
-/** One entry per test, oldest measurement first. `flagFor` is the parsers' own rule. */
-export function buildTests(history, choice, flagFor) {
+/**
+ * One entry per test, oldest measurement first. `current` is the measurement the row shows: the
+ * latest one, or the one from `reportId`, which leaves out the tests that report does not have.
+ * `flagFor` is the parsers' own rule.
+ */
+export function buildTests(history, choice, flagFor, reportId = null) {
   const reports = new Map(history.reports.map((r) => [r.id, r]));
   const tests = new Map();
   for (const result of history.results) {
@@ -43,14 +47,15 @@ export function buildTests(history, choice, flagFor) {
     if (!tests.has(result.test)) tests.set(result.test, []);
     tests.get(result.test).push(measurement);
   }
-  return [...tests].map(([id, measurements]) => {
+  return [...tests].flatMap(([id, measurements]) => {
     measurements.sort((a, b) => a.date.localeCompare(b.date));
-    const latest = measurements.at(-1);
+    const current = reportId === null ? measurements.at(-1) : measurements.find((m) => m.reportId === reportId);
+    if (!current) return [];
     // Numbers in different units do not belong on one line.
-    const series = measurements.filter((m) => typeof m.value === 'number' && m.unit === latest.unit);
-    const mixedUnits = measurements.some((m) => typeof m.value === 'number' && m.unit !== latest.unit);
-    const out = latest.flag === 'high' || latest.flag === 'low';
-    return { id, measurements, latest, series, mixedUnits, out };
+    const series = measurements.filter((m) => typeof m.value === 'number' && m.unit === current.unit);
+    const mixedUnits = measurements.some((m) => typeof m.value === 'number' && m.unit !== current.unit);
+    const out = current.flag === 'high' || current.flag === 'low';
+    return { id, measurements, current, series, mixedUnits, out };
   });
 }
 

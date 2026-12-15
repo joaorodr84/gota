@@ -13,6 +13,12 @@ Open work is listed in [TODO.md](TODO.md).
 
 - Newer LABETO reports are read, including diabetes, thyroid, vitamin, clotting and prostate tests.
 - J. M. Chau reports are read, with their reference limits kept apart from LABETO's.
+- The results page can show one report, picked by date and lab (and file name when
+  two would look the same), instead of the latest value of every test. It lists
+  only that report's tests, judged by the page's reference choice, while the trend
+  and history still cover all reports.
+- Each report in the report list has a "See results" link that opens it on the
+  results page.
 
 ## 2026-12-14
 

@@ -44,3 +44,7 @@ Setup writes the secrets once and never rewrites them, because a new file key wo
 ## Era 4 — A second set of reports (15 December 2026)
 
 Eight more reports showed that one lab changes its layout over the years: a history column appeared, headings changed case, names were shortened and, in some files, the power in "x10^12/L" is missing from the text although it is printed. Each of these was reported as a warning rather than read wrongly, which is what the warnings are for (GOTA-22).
+
+## Era 5 — Looking at one report (15 December 2026)
+
+The results page only showed the latest value of each test. It can now show one report, picked on the page or from the report list, listing only that report's tests while the trend and history still cover them all. The choice is kept in the address by replacing it, so open rows stay open (GOTA-27).

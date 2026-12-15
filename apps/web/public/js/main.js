@@ -13,7 +13,9 @@ const root = document.getElementById('app');
 const state = { username: null, people: [], personId: null };
 let drawing = 0;
 
-const page = () => (location.hash.slice(2) in VIEWS ? location.hash.slice(2) : 'results');
+// "#/results/12" is the results page showing report 12.
+const route = () => location.hash.slice(2).split('/');
+const page = () => (route()[0] in VIEWS ? route()[0] : 'results');
 const person = () => state.people.find((p) => p.id === state.personId) ?? state.people[0] ?? null;
 
 async function refreshPeople() {
@@ -41,6 +43,7 @@ async function render() {
 
   const content = await VIEWS[name]({
     person: person(),
+    reportId: Number(route()[1]) || null,
     people: state.people,
     username: state.username,
     refreshPeople,

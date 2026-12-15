@@ -52,7 +52,7 @@ function detail(test, history, choice, change) {
   ];
 }
 
-export async function resultsView({ person, goAdd }) {
+export async function resultsView({ person, goAdd, reportId }) {
   if (!person) {
     return [h('h1', {}, t('results')), h('p', {}, t('noResults')), h('button', { class: 'primary', onclick: goAdd }, t('addReports'))];
   }
@@ -63,6 +63,8 @@ export async function resultsView({ person, goAdd }) {
 
   let choice = history.person.referenceChoice;
   let onlyOut = false;
+  // An address kept from another person, or from a deleted report, shows the latest instead.
+  let only = history.reports.some((r) => r.id === reportId) ? reportId : null;
   const open = new Set();
   const body = h('div', {});
 
@@ -79,7 +81,7 @@ export async function resultsView({ person, goAdd }) {
 
   function row(test) {
     const name = CATALOG[test.id][language];
-    const m = test.latest;
+    const m = test.current;
     const expanded = open.has(test.id);
     const toggle = h('button', {
       class: 'test-name',
@@ -97,22 +99,22 @@ export async function resultsView({ person, goAdd }) {
         h('td', { class: 'value' }, `${shown(m)} ${unit(m)}`, flag(m)),
         h('td', { class: 'gauge-cell' }, gauge(m, `${name}: ${shown(m)}, ${t('limits')} ${limitText(m.limits)}`)),
         h('td', { class: 'spark-cell' }, sparkline(test.series)),
-        h('td', { class: 'date-cell muted' }, formatDate(m.date)),
+        only === null && h('td', { class: 'date-cell muted' }, formatDate(m.date)),
       ),
-      expanded && h('tr', { class: 'detail' }, h('td', { colspan: 5 }, detail(test, history, choice, changeTest))),
+      expanded && h('tr', { class: 'detail' }, h('td', { colspan: only === null ? 5 : 4 }, detail(test, history, choice, changeTest))),
     ];
   }
 
   function draw() {
-    const tests = buildTests(history, choice, flagFor).filter((test) => !onlyOut || test.out);
+    const tests = buildTests(history, choice, flagFor, only).filter((test) => !onlyOut || test.out);
     body.replaceChildren(
       ...groupTests(tests).flatMap(([group, list]) => [
         h('h2', {}, t(group)),
         h('div', { class: 'sheet' },
           h('table', { class: 'overview' },
             h('thead', {}, h('tr', {},
-              h('th', {}, t('testName')), h('th', {}, t('latest')), h('th', {}, t('position')),
-              h('th', { class: 'spark-cell' }, t('trend')), h('th', { class: 'date-cell' }, t('date')),
+              h('th', {}, t('testName')), h('th', {}, t(only === null ? 'latest' : 'value')), h('th', {}, t('position')),
+              h('th', { class: 'spark-cell' }, t('trend')), only === null && h('th', { class: 'date-cell' }, t('date')),
             )),
             h('tbody', {}, list.map(row)),
           ),
@@ -128,6 +130,22 @@ export async function resultsView({ person, goAdd }) {
     labs.map((lab) => h('option', { value: `lab:${lab}` }, t('labLimits', { lab: LABS[lab] }))),
   );
   select.value = choice.default;
+  const named = history.reports.map((r) => `${formatDate(r.collectedOn)} · ${LABS[r.lab]}`);
+  const picker = h('select', {
+    onchange: () => {
+      only = Number(picker.value) || null;
+      // Kept in the address without a `hashchange`, so open rows stay open.
+      window.history.replaceState(null, '', only === null ? '#/results' : `#/results/${only}`);
+      draw();
+    },
+  },
+    h('option', { value: '' }, t('latestAll')),
+    // Newest first. Two reports of one day and lab are told apart by their file.
+    history.reports.map((r, i) =>
+      h('option', { value: r.id }, named.indexOf(named[i]) === named.lastIndexOf(named[i]) ? named[i] : `${named[i]} · ${r.fileName}`),
+    ).reverse(),
+  );
+  picker.value = only ?? '';
   const first = history.reports[0].collectedOn;
   const last = history.reports.at(-1).collectedOn;
   draw();
@@ -137,6 +155,7 @@ export async function resultsView({ person, goAdd }) {
       ? t('summaryOne', { from: formatDate(first) })
       : t('summary', { count: history.reports.length, from: formatDate(first), to: formatDate(last) })),
     h('div', { class: 'row' },
+      h('label', {}, t('show'), picker),
       h('label', {}, t('compareWith'), select),
       h('label', { class: 'inline' }, h('input', { type: 'checkbox', onchange: (e) => { onlyOut = e.target.checked; draw(); } }), t('onlyOut')),
     ),

@@ -21,18 +21,25 @@ const build = (choice) => buildTests(history, { tests: {}, ...choice }, flagFor)
 test('each result is judged by its own report unless another is chosen', () => {
   const alt = build({ default: 'report' });
   assert.deepEqual(alt.series.map((m) => m.value), [40, 45]);
-  assert.equal(alt.latest.flag, 'normal');
+  assert.equal(alt.current.flag, 'normal');
 });
 
 test('a lab choice uses its latest range, and one test can override it', () => {
-  assert.equal(build({ default: 'lab:affidea' }).latest.flag, 'high');
+  assert.equal(build({ default: 'lab:affidea' }).current.flag, 'high');
   assert.equal(build({ default: 'report', tests: { alt: 'range:7' } }).measurements[0].flag, 'high');
 });
 
 test('a choice with no range for the test falls back and says so', () => {
   const alt = build({ default: 'lab:labeto' });
-  assert.equal(alt.latest.limits.fallback, true);
-  assert.equal(alt.latest.limits.high, 50);
+  assert.equal(alt.current.limits.fallback, true);
+  assert.equal(alt.current.limits.high, 50);
+});
+
+test('one report shows its own values, and only its tests', () => {
+  const more = { ...history, results: [...history.results, result(2, { test: 'ast' })] };
+  const older = buildTests(more, { default: 'range:7', tests: {} }, flagFor, 1);
+  assert.deepEqual(older.map((t) => [t.id, t.current.value, t.current.flag]), [['alt', 40, 'high']]);
+  assert.equal(older[0].series.length, 2);
 });
 
 test('results in another unit stay out of the series', () => {

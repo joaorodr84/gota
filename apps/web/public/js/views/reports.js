@@ -14,6 +14,7 @@ export async function reportsView({ person, reload }) {
       h('td', {}, report.fileName, report.notes.map((note) => h('div', { class: 'muted' }, note))),
       h('td', {},
         h('div', { class: 'row' },
+          h('a', { class: 'button', href: `#/results/${report.id}` }, t('viewReport')),
           h('a', { class: 'button', href: `/api/reports/${report.id}/file` }, t('download')),
           h('button', {
             class: 'danger',
