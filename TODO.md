@@ -10,7 +10,6 @@ Every item has a `[P1]`–`[P4]` tag, assigned when it is added. **P1** do next 
 
 ## Backlog
 
-- **GOTA-52 · [P2]** The person's current medication as a one-page PDF in Portuguese, with a column for each time of day. Format in [docs/medication.md](docs/medication.md#the-medication-table). Needs GOTA-42.
 - **GOTA-53 · [P2]** Import the medicines and prescriptions from the workbook described in [docs/medication.md](docs/medication.md#the-spreadsheet-it-replaces), checked by hand before saving. Tests use an invented workbook; the real one never enters the repository. Needs GOTA-42 and GOTA-43.
 - **GOTA-32 · [P3]** Make the comparison easier to reach, read on a phone and print:
   - A layout for narrow screens, where a value and its unit now break over two lines.

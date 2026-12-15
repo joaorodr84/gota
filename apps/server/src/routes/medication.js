@@ -5,7 +5,7 @@ import { transaction } from '../db.js';
 import { HttpError, readBody, readJson, send } from '../http.js';
 import * as input from '../medication-input.js';
 import { medicationStore } from '../medication-store.js';
-import { context, open } from '../sealed.js';
+import { context, open, openJson, sealJson } from '../sealed.js';
 import { ownPerson } from './people.js';
 
 const MAX_PDF_BYTES = 10 * 1024 * 1024;
@@ -25,7 +25,9 @@ export const newItemId = () => randomBytes(6).toString('hex');
 /** Everything about a person's medication, as the screens use it. */
 export async function loadMedication(db, key, user, person) {
   const store = medicationStore(key, user, person);
+  const { rows } = await db.query('select sealed from person_private where person_id = $1', [person.id]);
   return {
+    healthNumber: rows[0] ? openJson(key, rows[0].sealed, context(user.id, person.id, 'person')).healthNumber : '',
     medicines: await store.list(db, 'medicine'),
     prescriptions: await store.list(db, 'prescription'),
     visits: await store.list(db, 'visit'),
@@ -284,7 +286,19 @@ export function medicationRoutes({ pool, fileKey }) {
     send(response, 204);
   }
 
+  async function setHealthNumber({ request, response, user, params }) {
+    const person = await ownPerson(pool, user, params.id);
+    const healthNumber = input.text((await readJson(request)).healthNumber, 20);
+    await pool.query(
+      `insert into person_private (person_id, sealed) values ($1, $2)
+       on conflict (person_id) do update set sealed = excluded.sealed`,
+      [person.id, sealJson(fileKey, { healthNumber }, context(user.id, person.id, 'person'))],
+    );
+    send(response, 204);
+  }
+
   return [
+    ['PUT', '/api/people/:id/health-number', setHealthNumber],
     ['POST', '/api/people/:id/visits', createVisit],
     ['PATCH', '/api/visits/:id', updateVisit],
     ['DELETE', '/api/visits/:id', removeVisit],

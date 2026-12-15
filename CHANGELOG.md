@@ -25,6 +25,7 @@ Open work is listed in [TODO.md](TODO.md).
 - The forecast dates can be downloaded as a calendar file, without medicine names unless asked.
 - A pharmacy message is written from the packages you choose, ready to paste into an email.
 - A request for a new prescription is written for each doctor.
+- The medication in use can be downloaded as a one-page table in Portuguese.
 
 ## 2026-12-15
 

@@ -75,6 +75,9 @@ export function medicine(body, before = null, now = new Date()) {
   next.changes = [...(before?.changes ?? []), ...(changed && !before.changes?.includes(day) ? [day] : [])];
   if (before?.inUse && !next.inUse && !next.stoppedOn) next.stoppedOn = day;
   if (next.inUse) next.stoppedOn = null;
+  // The day what the medication table shows last changed. Counting units does not touch it.
+  const shown = (m) => JSON.stringify([m.name, m.brand, m.strength, m.notes, m.inUse, m.schedule]);
+  next.updatedOn = before && shown(before) === shown(next) ? before.updatedOn : day;
   return next;
 }
 

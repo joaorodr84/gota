@@ -48,7 +48,7 @@ value is tied to its account, person and table, so a row copied elsewhere does n
 The server can still read everything while it runs: this protects a copied database, not a
 computer someone else controls.
 
-The data export contains medicines, prescriptions and visits, and **not** the access code, the
+The data export contains medicines, prescriptions, visits and the health service number, and **not** the access code, the
 option code or the PDFs.
 
 ## Before it goes anywhere else

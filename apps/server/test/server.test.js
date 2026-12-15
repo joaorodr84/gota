@@ -381,3 +381,19 @@ test('how early to warn is saved in the account, within limits', { skip }, async
   assert.deepEqual([json.warnDays, json.maxMonths], [7, 3]);
   assert.equal((await call(ana, 'PATCH', '/api/me', { body: { warnDays: 500 } })).status, 400);
 });
+
+test('the health service number is sealed, and the table date ignores counting', { skip }, async () => {
+  const person = await newPerson(ana, 'Pessoa Numerada');
+  const path = `/api/people/${person.id}/health-number`;
+  assert.equal((await call(ana, 'PUT', path, { body: { healthNumber: '000000000' } })).status, 204);
+  assert.equal((await medication(ana, person)).healthNumber, '000000000');
+  const { rows } = await pool.query('select sealed from person_private where person_id = $1', [person.id]);
+  assert.ok(!rows[0].sealed.toString('latin1').includes('000000000'));
+  const other = await signIn('rui', 'another-long-password');
+  assert.equal((await call(other, 'PUT', path, { body: { healthNumber: '1' } })).status, 404);
+
+  const made = await call(ana, 'POST', `/api/people/${person.id}/medicines`, { body: exemplamina });
+  const first = (await medication(ana, person)).medicines[0].updatedOn;
+  await call(ana, 'PATCH', `/api/medicines/${made.json.id}`, { body: { ...exemplamina, unitsAtHome: 3 } });
+  assert.equal((await medication(ana, person)).medicines[0].updatedOn, first);
+});
