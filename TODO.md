@@ -24,7 +24,6 @@ Every item has a `[P1]`–`[P4]` tag, assigned when it is added. **P1** do next 
 
 Gota will be hosted. Order, risks and open questions: [docs/hosting-plan.md](docs/hosting-plan.md). Nothing is deployed until the P1 items are done and GOTA-87 has passed.
 
-- **GOTA-83 · [P2]** A user can download everything they own in one file, and delete their account with every person, report, PDF, medicine and prescription under it, after confirming. Deleted data leaves the next backup within a stated number of days. Tests prove nothing is left, and that no other user's data is touched.
 - **GOTA-84 · [P2]** `docs/privacy.md`: what is kept, why, for how long, who can see it and where it is stored, in Portuguese and English; a data protection impact assessment (health data is special category, GDPR article 9); what to do within 72 hours of a breach. Needs GOTA-68. Get advice before anyone outside the household is served.
 - **GOTA-85 · [P2]** `docs/runbook.md` in plain steps: first install, deploy, roll back, restore from backup, rotate a key, add or remove a user, the server does not answer, the key is lost. Each procedure has been run once, on staging (GOTA-80), before it is written down as working.
 - **GOTA-86 · [P3]** A weekly `npm audit` and image scan, and a rule for how fast a serious finding is fixed. Pin the base image by version, and say how it is updated.

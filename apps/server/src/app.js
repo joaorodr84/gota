@@ -1,6 +1,7 @@
 import { randomBytes } from 'node:crypto';
 import { clientAddressReader } from './client-address.js';
 import { HttpError, send } from './http.js';
+import { accountRoutes } from './routes/account.js';
 import { authRoutes, currentUser } from './routes/auth.js';
 import { medicationRoutes } from './routes/medication.js';
 import { peopleRoutes } from './routes/people.js';
@@ -21,7 +22,7 @@ const HEALTH_TIMEOUT_MS = 2000;
 
 export async function createApp({ pool, fileKey, allowedHosts, secureCookies = false, requireTotp = false, environment = 'production', alertsExpected = false, trustedProxies = [], log = console.error, access = console.log }) {
   const options = { pool, fileKey, secureCookies, requireTotp, environment, alertsExpected, clientAddress: clientAddressReader(trustedProxies) };
-  const routes = [...authRoutes(options), ...peopleRoutes(options), ...reportRoutes(options), ...medicationRoutes(options)].map(
+  const routes = [...authRoutes(options), ...accountRoutes(options), ...peopleRoutes(options), ...reportRoutes(options), ...medicationRoutes(options)].map(
     ([method, pattern, handler, flags = {}]) => ({
       method,
       name: pattern,

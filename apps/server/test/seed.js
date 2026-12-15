@@ -20,9 +20,9 @@ export async function schemaPool(url, schema) {
   return { pool, drop: () => pool.query(`drop schema if exists ${schema} cascade`) };
 }
 
-export async function seed(pool, key) {
+export async function seed(pool, key, { username = 'ana', token = TOKEN } = {}) {
   await migrate(pool);
-  const user = (await pool.query(`insert into app_user (username, password_hash) values ('ana', 'x') returning id`)).rows[0];
+  const user = (await pool.query(`insert into app_user (username, password_hash) values ($1, 'x') returning id`, [username])).rows[0];
   const person = (await pool.query(`insert into person (user_id, name) values ($1, 'Pessoa Exemplo') returning id`, [user.id])).rows[0];
   await pool.query('update app_user set default_person_id = $1 where id = $2', [person.id, user.id]);
   const hash = 'a'.repeat(64);
@@ -37,8 +37,8 @@ export async function seed(pool, key) {
   const prescription = await store.insert(pool, 'prescription', { items: [] });
   await store.insert(pool, 'visit', { date: '2026-01-03' });
   await store.setFile(pool, prescription, GUIDE);
-  await enrolTotp(pool, key, 'ana');
-  await pool.query(`insert into session values ($1, $2, now() + interval '1 day')`, [sha256(TOKEN), user.id]);
-  await pool.query(`insert into login_failure values ('user:ghost', 3, now() + interval '5 minutes')`);
+  await enrolTotp(pool, key, username);
+  await pool.query(`insert into session values ($1, $2, now() + interval '1 day')`, [sha256(token), user.id]);
+  await pool.query(`insert into login_failure values ('user:ghost', 3, now() + interval '5 minutes') on conflict do nothing`);
   return { user: user.id, person: person.id, report: report.id, prescription };
 }

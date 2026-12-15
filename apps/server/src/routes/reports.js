@@ -147,6 +147,33 @@ function checked(data) {
   return result;
 }
 
+/** One person's reports, results and reference ranges: the history screen and both exports. */
+export async function loadHistory(pool, person, user) {
+  const reports = await pool.query(
+    `select id, lab, collected_on as "collectedOn", report_number as "reportNumber",
+       requested_by as "requestedBy", notes, warnings, file_name as "fileName",
+       parser_version in ('import', 'import-earlier') as imported,
+       parser_version = 'import-earlier' as earlier
+     from report where person_id = $1 order by collected_on, id`,
+    [person.id],
+  );
+  const results = await pool.query(
+    `select t.report_id as "reportId", t.test_id as test, t.specimen,
+       t.value_number as number, t.value_text as text, t.comparator, t.unit,
+       t.ref_low as low, t.ref_high as high, t.printed_value as "printedValue",
+       t.printed_unit as "printedUnit", t.alternate
+     from result t join report r on r.id = t.report_id
+     where r.person_id = $1 order by r.collected_on, r.id, t.position`,
+    [person.id],
+  );
+  const references = await pool.query(
+    `select id, lab, test_id as test, low, high, unit, first_seen as "firstSeen", last_seen as "lastSeen"
+     from reference_range where user_id = $1 order by lab, test_id, last_seen`,
+    [user.id],
+  );
+  return { person, reports: reports.rows, results: results.rows, references: references.rows };
+}
+
 export function reportRoutes({ pool, fileKey }) {
   // A draft only: nothing is stored, and a lab without a parser still gets its page pictures.
   async function scan({ request, response }) {
@@ -267,38 +294,12 @@ export function reportRoutes({ pool, fileKey }) {
 
   async function history({ response, user, params }) {
     const person = await ownPerson(pool, user, params.id);
-    send(response, 200, await loadHistory(person, user));
-  }
-
-  async function loadHistory(person, user) {
-    const reports = await pool.query(
-      `select id, lab, collected_on as "collectedOn", report_number as "reportNumber",
-         requested_by as "requestedBy", notes, warnings, file_name as "fileName",
-         parser_version in ('import', 'import-earlier') as imported,
-         parser_version = 'import-earlier' as earlier
-       from report where person_id = $1 order by collected_on, id`,
-      [person.id],
-    );
-    const results = await pool.query(
-      `select t.report_id as "reportId", t.test_id as test, t.specimen,
-         t.value_number as number, t.value_text as text, t.comparator, t.unit,
-         t.ref_low as low, t.ref_high as high, t.printed_value as "printedValue",
-         t.printed_unit as "printedUnit", t.alternate
-       from result t join report r on r.id = t.report_id
-       where r.person_id = $1 order by r.collected_on, r.id, t.position`,
-      [person.id],
-    );
-    const references = await pool.query(
-      `select id, lab, test_id as test, low, high, unit, first_seen as "firstSeen", last_seen as "lastSeen"
-       from reference_range where user_id = $1 order by lab, test_id, last_seen`,
-      [user.id],
-    );
-    return { person, reports: reports.rows, results: results.rows, references: references.rows };
+    send(response, 200, await loadHistory(pool, person, user));
   }
 
   async function exportPerson({ response, user, params }) {
     const person = await ownPerson(pool, user, params.id);
-    const data = { ...(await loadHistory(person, user)), medication: await exportMedication(pool, fileKey, user, person) };
+    const data = { ...(await loadHistory(pool, person, user)), medication: await exportMedication(pool, fileKey, user, person) };
     send(response, 200, data, {
       'content-disposition': `attachment; filename="gota-person-${person.id}.json"`,
     });

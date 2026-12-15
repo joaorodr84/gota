@@ -118,6 +118,12 @@ Open work is listed in [TODO.md](TODO.md).
   reports.
 - A server refuses to start on a database claimed by another environment, and a
   backup made in one environment is refused by another.
+- The account page has a "Download everything" button. It saves one JSON file with the account
+  settings and, for each person, the history, the original report PDFs and the medication.
+  Prescription access codes, passwords and second-factor secrets are left out, and the file says so.
+- The account page has a "Delete the account" panel. After typing the user name and entering the
+  password again, everything the account owns is removed at once. Backups no longer hold it after 30
+  days.
 
 ### Changed
 

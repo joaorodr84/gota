@@ -51,6 +51,32 @@ computer someone else controls.
 The data export contains medicines, prescriptions, visits and the health service number, and **not** the access code, the
 option code or the PDFs.
 
+## Leaving: export and deletion (GOTA-83)
+
+On the account page a user can **download everything** (`GET /api/me/export`, one JSON file:
+the account's settings, every person with their reports, results, reference ranges, original PDFs
+and medication) and **delete the account** (`DELETE /api/me`). The file says in its own `notes` what
+it leaves out: the prescriptions' access and option codes and the guide PDFs that print them (they
+would let whoever holds the file collect the medicine), and the password, two-factor secret and
+recovery codes.
+
+Deleting asks for the user name typed and the password again, so a browser left signed in cannot
+erase a household's records. The second factor is not asked again: someone who lost the device is
+exactly who may want out. It is one `delete from app_user`; every table points to the user, or to a
+person of the user, with `on delete cascade`. `test/account.test.js` fails if a new table does
+not, and proves that a deletion removes one row from every table of the user and none of another's.
+
+**When it leaves the backups.** The live database is clean at once. A backup made before the
+deletion still holds the data until it is pruned, so it is gone from every backup **within
+`GOTA_BACKUP_KEEP_DAYS` days (default 30)**; the screen says 30, so change both together. Two
+things can make it longer, and are the owner's to watch: an object-versioning or retention lock on
+the storage bucket (`docs/backup.md`), and a copy of a backup kept by hand. Restoring an older
+backup brings a deleted account back: after any restore, delete again whoever asked to be deleted
+since that backup.
+
+Not a power the app gives to anyone but the user: there is no admin who can read or delete another
+account through it.
+
 ## Before it goes anywhere else
 
 Serving it to other devices needs HTTPS (`GOTA_SECURE_COOKIES=1`, `GOTA_ALLOWED_HOSTS`) and a
