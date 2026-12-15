@@ -1,6 +1,6 @@
 // What the results page shows, worked out from the stored history. No DOM here.
 
-export const LABS = { labeto: 'LABETO', testit: 'TEST IT Lab', affidea: 'Affidea' };
+export const LABS = { labeto: 'LABETO', testit: 'TEST IT Lab', affidea: 'Affidea', chau: 'J. M. Chau' };
 
 export const GROUPS = [
   ['groupCount', /^(erythrocytes|haemoglobin|haematocrit|mcv|mch|mchc|rdw|leucocytes|neutrophils|eosinophils|basophils|lymphocytes|monocytes|platelets|mpv|pdw)(_pct)?$/],

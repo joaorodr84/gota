@@ -98,5 +98,6 @@ export default {
   ...template,
   id: 'labeto',
   name: 'LABETO — Beatriz Godinho',
-  detect: (text) => /beatrizgodinho|L A B E T O/i.test(text),
+  // Chau's reports carry the same web address in the footer.
+  detect: (text) => /beatrizgodinho|L A B E T O/i.test(text) && !/C H A U/.test(text),
 };

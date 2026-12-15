@@ -12,6 +12,7 @@ Open work is listed in [TODO.md](TODO.md).
 ### Added
 
 - Newer LABETO reports are read, including diabetes, thyroid, vitamin, clotting and prostate tests.
+- J. M. Chau reports are read, with their reference limits kept apart from LABETO's.
 
 ## 2026-12-14
 

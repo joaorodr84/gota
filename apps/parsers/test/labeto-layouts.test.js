@@ -77,3 +77,16 @@ test('reads a value printed above its name, and a repeated sediment once', () =>
   assert.equal(report.results.filter((r) => r.test === 'urine_leucocytes').length, 1);
   assert.equal(byId(report).urine_culture.value, 'Negativo');
 });
+
+test('a Chau report is its own lab although it shares the template', () => {
+  const report = parseReport([
+    page(
+      ...header.filter(([y]) => y !== 101),
+      [101, [97, 'J. M. C H A U'], [288, 'Pessoa Exemplo'], [400, 'beatrizgodinho.pt']],
+      [252, [256, 'QUÍMICA CLÍNICA']],
+      [346, [24, 'Ureia'], [238, '30'], [318, 'mg/dL'], [395, '17'], [410, '-'], [422, '49']],
+    ),
+  ]);
+  assert.equal(report.lab, 'chau');
+  assert.equal(report.patient.name, 'Pessoa Exemplo');
+});
