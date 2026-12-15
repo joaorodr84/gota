@@ -1,4 +1,6 @@
 import { h } from '../../dom.js';
+import { saveFile } from '../../files.js';
+import { calendar } from '../../ics.js';
 import { formatDate, formatNumber, t } from '../../i18n.js';
 import { actions, localToday, title } from '../../meds.js';
 
@@ -19,6 +21,25 @@ const what = (action) => t(`do_${action.type}`, {
   count: action.packages,
 });
 
+function calendarExport(ctx, list, today) {
+  const names = h('input', { type: 'checkbox' });
+  const button = h('button', {
+    onclick: () => {
+      const file = calendar({
+        actions: list, person: ctx.person, today, stamp: new Date().toISOString(),
+        names: names.checked, summary: (type) => t(`cal_${type}`),
+      });
+      saveFile('gota.ics', 'text/calendar', file.text);
+    },
+  }, t('exportCalendar'));
+  return h('section', { class: 'panel' },
+    h('h2', {}, t('calendar')),
+    h('p', { class: 'muted' }, t('calendarHelp')),
+    h('label', { class: 'inline' }, names, t('calendarNames')),
+    button,
+  );
+}
+
 export function todoTab(ctx) {
   const today = localToday();
   const list = actions(ctx.data, today, ctx.warnDays);
@@ -35,5 +56,6 @@ export function todoTab(ctx) {
     section('doNow', list.filter((a) => a.date <= today)),
     section('doLater', list.filter((a) => a.date > today)),
     h('p', { class: 'muted' }, t('estimates', { days: ctx.warnDays })),
+    calendarExport(ctx, list, today),
   ];
 }
