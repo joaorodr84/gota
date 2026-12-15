@@ -29,6 +29,7 @@ Open work is listed in [TODO.md](TODO.md).
 - The medication spreadsheet can be imported, after checking what was read.
 - Every screen works on a phone-sized display.
 - Result charts can mark when medicines started, stopped or changed.
+- Comparisons can be opened from the report list, show the time between reports, fit a phone and print cleanly.
 
 ## 2026-12-15
 

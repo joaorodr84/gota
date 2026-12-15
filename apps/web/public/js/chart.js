@@ -20,7 +20,7 @@ export function ticks(min, max, count = 4) {
  * `events` are dated things to mark, such as a medicine starting: a numbered line where it falls
  * between the first and last result. The caller lists what each number is.
  */
-export function chart(series, title, events = []) {
+export function chart(series, title, events = [], marked = []) {
   // Drawn close to its size on screen, so text stays readable on a phone.
   const WIDTH = Math.max(300, Math.min(940, globalThis.innerWidth - 90));
   const numbers = series.flatMap((m) => [m.value, m.limits.low, m.limits.high]).filter((n) => n !== null);
@@ -90,6 +90,8 @@ export function chart(series, title, events = []) {
     const out = m.flag === 'high' || m.flag === 'low';
     return s('g', { tabindex: 0, 'aria-label': `${formatDate(m.date)}: ${formatNumber(m.value)} ${m.unit ?? ''}${out ? `, ${t(m.flag === 'high' ? 'above' : 'below')}` : ''}`,
       onmouseenter: () => show(i), onmouseleave: hide, onfocus: () => show(i), onblur: hide },
+      // A ring around the dates being compared.
+      marked.includes(m.date) && s('circle', { class: 'compared', cx: x(i), cy: y(m.value), r: 10 }),
       s('circle', { class: out ? 'dot out' : 'dot', cx: x(i), cy: y(m.value), r: 5 }),
       s('circle', { class: 'hit', cx: x(i), cy: y(m.value), r: 16 }),
     );

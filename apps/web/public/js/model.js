@@ -130,3 +130,19 @@ export function gaugePositions(value, { low, high }) {
   const at = (n) => (n === null ? null : Math.min(1, Math.max(0, (n - from) / (to - from || 1))));
   return { low: at(low), high: at(high), value: at(value) };
 }
+
+/** The report to compare a report with: the one before it that is a whole report, or null. */
+export function previousReport(reports, id) {
+  const ordered = reports.filter((r) => !r.earlier).sort((a, b) => a.collectedOn.localeCompare(b.collectedOn) || a.id - b.id);
+  const at = ordered.findIndex((r) => r.id === id);
+  return at > 0 ? ordered[at - 1] : null;
+}
+
+/** The time between two dates, in the unit a person would say it in. */
+export function timeBetween(from, to) {
+  const days = Math.round(Math.abs(Date.parse(to) - Date.parse(from)) / 86_400_000);
+  if (days < 60) return { unit: 'days', count: days };
+  const months = Math.round(days / (365.25 / 12));
+  if (months < 24) return { unit: 'months', count: months };
+  return { unit: 'years', count: Math.round(months / 12) };
+}

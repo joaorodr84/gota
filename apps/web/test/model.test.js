@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { flagFor } from '../../parsers/src/engine.js';
 import { CATALOG } from '../../parsers/src/catalog.js';
-import { buildTests, changeBetween, compareReports, countCrossings, gaugePositions, GROUPS, groupTests } from '../public/js/model.js';
+import { buildTests, changeBetween, compareReports, countCrossings, gaugePositions, GROUPS, groupTests, previousReport, timeBetween } from '../public/js/model.js';
 
 const result = (reportId, over) => ({ reportId, test: 'alt', specimen: 'blood', number: 40, text: null, comparator: null, unit: 'U/L', low: 10, high: 49, ...over });
 const history = {
@@ -103,4 +103,20 @@ test('every test in the catalogue is in exactly one group', () => {
   for (const id of Object.keys(CATALOG)) {
     assert.equal(GROUPS.filter(([, pattern]) => pattern.test(id)).length, 1, id);
   }
+});
+
+test('the previous report skips earlier-value entries, and the first report has none', () => {
+  const reports = [
+    { id: 3, collectedOn: '2030-06-01' },
+    { id: 1, collectedOn: '2030-01-01' },
+    { id: 2, collectedOn: '2030-03-01', earlier: true },
+  ];
+  assert.equal(previousReport(reports, 3).id, 1);
+  assert.equal(previousReport(reports, 1), null);
+});
+
+test('time between reports is said in days, months or years', () => {
+  assert.deepEqual(timeBetween('2030-01-01', '2030-01-31'), { unit: 'days', count: 30 });
+  assert.deepEqual(timeBetween('2030-01-01', '2030-07-02'), { unit: 'months', count: 6 });
+  assert.deepEqual(timeBetween('2030-01-01', '2033-01-01'), { unit: 'years', count: 3 });
 });

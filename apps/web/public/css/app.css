@@ -192,3 +192,40 @@ ul.lines li > div:first-child { flex: 1 1 16rem; }
   table.cards td .row { margin-top: .35rem; }
   table.medication { min-width: 34rem; font-size: .875rem; }
 }
+
+.chart .compared { fill: none; stroke: var(--ink); stroke-width: 2; }
+tr.is-compared td { background: var(--band); }
+.row.between { align-items: center; margin-top: 1.5rem; }
+.row.between + p.tally { margin-top: .25rem; }
+
+/* A comparison on a phone: the test across the top, the two reports side by side, then the change. */
+@media screen and (max-width: 40rem) {
+  table.comparison, table.comparison tbody { display: block; }
+  table.comparison thead { display: none; }
+  table.comparison tr { display: grid; grid-template-columns: 1fr 1fr; border-bottom: 1px solid var(--line); padding: .35rem .5rem; }
+  table.comparison td { border: 0; padding: .2rem; }
+  table.comparison td:first-child, table.comparison td.change, table.comparison tr.detail td { grid-column: 1 / -1; }
+  table.comparison td.side::before { content: attr(data-label); display: block; color: var(--muted); font-size: .8rem; font-weight: 400; }
+  table.comparison td.value { white-space: nowrap; }
+  table.comparison tr.detail table tr { display: table-row; }
+  table.comparison tr.detail table { display: table; }
+  table.comparison tr.detail table tbody { display: table-row-group; }
+  table.comparison tr.detail table td { display: table-cell; }
+}
+
+/* On paper: black on white, without menus or controls, to take to an appointment. */
+@media print {
+  :root, :root[data-theme='dark'], :root[data-theme='light'] {
+    --page: #fff; --surface: #fff; --ink: #000; --muted: #444; --line: #bbb; --brand: #0e5a63; --band: #cfe3e5; --out: #a93a08; --out-soft: #fbeadf;
+    color-scheme: light;
+  }
+  header.top, main .row, main button:not(.test-name), main a.button, main > p > a { display: none; }
+  main .row.between { display: block; }
+  .test-name { text-decoration: none; color: #000; }
+  main { max-width: none; padding: 0; }
+  main label, main select { display: none; }
+  .chart { max-width: 34rem; }
+  .sheet { overflow: visible; }
+  tr, .chart { break-inside: avoid; }
+  body { font-size: .8rem; -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+}

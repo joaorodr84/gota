@@ -1,7 +1,7 @@
 import { api } from '../api.js';
 import { h } from '../dom.js';
 import { formatDate, t } from '../i18n.js';
-import { LABS } from '../model.js';
+import { LABS, previousReport } from '../model.js';
 
 export async function reportsView({ person, reload }) {
   if (!person) return [h('h1', {}, t('reports')), h('p', {}, t('noPeople'))];
@@ -15,6 +15,8 @@ export async function reportsView({ person, reload }) {
       h('td', {},
         h('div', { class: 'row' },
           h('a', { class: 'button', href: `#/results/${report.id}` }, t('viewReport')),
+          !report.earlier && previousReport(reports, report.id) &&
+            h('a', { class: 'button', href: `#/results/${report.id}/${previousReport(reports, report.id).id}` }, t('whatChanged')),
           !report.imported && h('a', { class: 'button', href: `/api/reports/${report.id}/file` }, t('download')),
           h('button', {
             class: 'danger',

@@ -20,12 +20,12 @@ git log --oneline | grep -oE 'GOTA-[0-9]+' | sort -t- -k2 -n | tail -1
 | GOTA-49 | P4 | Email or phone alerts | open | — |
 | GOTA-47 | P4 | Look up medicines in Infarmed's database | open | — |
 | GOTA-24 | P3 | Read scanned reports (images with no text), with every value confirmed by hand | open | — |
-| GOTA-32 | P3 | Make the comparison easier to reach, read on a phone and print | open | — |
 
 ## Done
 
 | ID | Pri | Task | Status | Date | Commit |
 | --- | --- | --- | --- | --- | --- |
+| GOTA-32 | P3 | Make the comparison easier to reach, read on a phone and print | done | 2026-12-15 | — |
 | GOTA-46 | P3 | Mark medication changes on the blood result charts | done | 2026-12-15 | — |
 | GOTA-55 | P3 | Make every screen work on a phone | done | 2026-12-15 | — |
 | GOTA-53 | P2 | Import an existing medication spreadsheet | done | 2026-12-15 | — |

@@ -3,7 +3,7 @@ import { chart } from '../chart.js';
 import { h } from '../dom.js';
 import { formatDate, formatNumber, language, t } from '../i18n.js';
 import { gauge, sparkline } from '../marks.js';
-import { buildTests, compareReports, countCrossings, groupTests, LABS } from '../model.js';
+import { buildTests, compareReports, countCrossings, groupTests, LABS, timeBetween } from '../model.js';
 import { medicationEvents } from '../meds.js';
 import { CATALOG } from '../../shared/catalog.js';
 import { flagFor } from '../../shared/engine.js';
@@ -26,7 +26,7 @@ const flag = (m) =>
     h('span', { class: 'flag-word' }, ` ${t(m.flag === 'high' ? 'above' : 'below')}`),
   );
 
-function detail(test, history, choice, change, events) {
+function detail(test, history, choice, change, events, compared) {
   const name = CATALOG[test.id][language];
   const ranges = history.references.filter((r) => r.test === test.id);
   const select = h('select', { onchange: () => change(test.id, select.value) },
@@ -36,7 +36,7 @@ function detail(test, history, choice, change, events) {
   );
   select.value = choice.tests[test.id] ?? '';
   return [
-    test.series.length > 0 && chart(test.series, name, events),
+    test.series.length > 0 && chart(test.series, name, events, compared),
     events.length > 0 && h('ol', { class: 'events muted' }, events.map((e) =>
       h('li', {}, `${formatDate(e.date)}: ${t(`event_${e.kind}`, { name: e.name })}`))),
     test.mixedUnits && h('p', { class: 'muted' }, t('otherUnit')),
@@ -44,7 +44,7 @@ function detail(test, history, choice, change, events) {
     h('table', {},
       h('thead', {}, h('tr', {}, h('th', {}, t('date')), h('th', {}, t('lab')), h('th', {}, t('value')), h('th', {}, t('limits')))),
       h('tbody', {}, [...test.measurements].reverse().map((m) =>
-        h('tr', { class: m.flag === 'high' || m.flag === 'low' ? 'is-out' : null },
+        h('tr', { class: [m.flag === 'high' || m.flag === 'low' ? 'is-out' : '', compared.includes(m.date) ? 'is-compared' : ''].join(' ').trim() || null },
           h('td', {}, formatDate(m.date)),
           h('td', {}, LABS[m.lab], m.earlier && h('div', { class: 'muted' }, t('earlierValues'))),
           h('td', { class: 'value' }, `${shown(m)} ${unit(m)}`, flag(m)),
@@ -92,10 +92,11 @@ export async function resultsView({ person, goAdd, reportId, otherId }) {
   };
 
   // One side of a comparison: each value keeps the limits it was judged against in view.
-  const side = (m) => {
-    if (!m) return h('td', { class: 'muted', title: t('notInReport') }, '—');
+  const side = (m, i) => {
+    const date = pair()[i] ? formatDate(pair()[i].collectedOn) : null;
+    if (!m) return h('td', { class: 'side muted', title: t('notInReport'), 'data-label': date }, '—');
     const out = m.flag === 'high' || m.flag === 'low';
-    return h('td', { class: out ? 'value is-out' : 'value' },
+    return h('td', { class: out ? 'side value is-out' : 'side value', 'data-label': date },
       `${shown(m)} ${unit(m)}`, flag(m),
       h('div', { class: 'limits muted' }, limitText(m.limits), m.limits.fallback && ` (${t('fallback')})`),
     );
@@ -146,7 +147,7 @@ export async function resultsView({ person, goAdd, reportId, otherId }) {
     return [
       // In a comparison each side is marked on its own, not the whole row.
       h('tr', { class: test.out && !test.sides ? 'is-out' : null }, cells),
-      expanded && h('tr', { class: 'detail' }, h('td', { colspan: columns }, detail(test, history, choice, changeTest, showMedication ? events : []))),
+      expanded && h('tr', { class: 'detail' }, h('td', { colspan: columns }, detail(test, history, choice, changeTest, showMedication ? events : [], other === null ? [] : pair().map((r) => r.collectedOn)))),
     ];
   }
 
@@ -179,6 +180,15 @@ export async function resultsView({ person, goAdd, reportId, otherId }) {
     return section;
   };
 
+  function between() {
+    const [older, newer] = pair();
+    const { unit: each, count: n } = timeBetween(older.collectedOn, newer.collectedOn);
+    return h('div', { class: 'row between' },
+      h('p', {}, t(`between_${each}`, { count: n, from: formatDate(older.collectedOn), to: formatDate(newer.collectedOn) })),
+      h('button', { onclick: () => window.print() }, t('print')),
+    );
+  }
+
   function draw() {
     const comparing = other !== null;
     const built = comparing
@@ -189,7 +199,7 @@ export async function resultsView({ person, goAdd, reportId, otherId }) {
     const single = comparing ? tests.filter((test) => !test.change) : [];
     body.replaceChildren(
       // Counted before the filters, so ticking one does not change the totals.
-      ...(comparing ? [h('p', { class: 'tally' }, t('tally', countCrossings(built)))] : []),
+      ...(comparing ? [between(), h('p', { class: 'tally' }, t('tally', countCrossings(built)))] : []),
       ...groupTests(main).flatMap(([group, list]) => [h('h2', {}, t(group)), sheet(list)]),
       ...(single.length > 0 ? [singles(single)] : []),
     );
