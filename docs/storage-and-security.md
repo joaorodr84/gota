@@ -25,7 +25,31 @@ Flags are computed when shown, so changing the chosen reference never rewrites r
 | A stolen computer | Disk encryption (BitLocker). Gota does not do this for you |
 
 **What is not encrypted:** names, birth dates, results and file names are plain columns, so they can
-be queried. A database dump must be treated as health data.
+be queried (medication data is encrypted, see below). A database dump must be treated as health data.
+
+## Medication data (decided 15 December 2026)
+
+A list of medicines can reveal a diagnosis, and the two codes on a prescription guide are enough
+for a pharmacy to dispense it. So, unlike lab results, **all of it is encrypted in the database**.
+
+| Table | What is sealed |
+| --- | --- |
+| `medicine` | The whole record: name, brand, strength, purpose, notes, schedule, units at home |
+| `prescription` | The whole record, including the access and option codes, and the guide's PDF |
+| `visit` | The date and what was collected |
+| `person_private` | The health service number |
+
+What stays readable in a dump: row ids, and which person each row belongs to.
+
+The key is `GOTA_FILE_KEY`, the one that already encrypts the PDFs, so there is still only one
+secret to keep safe. **Losing it now loses the medication records too**, not only the PDFs. Each
+value is tied to its account, person and table, so a row copied elsewhere does not open.
+
+The server can still read everything while it runs: this protects a copied database, not a
+computer someone else controls.
+
+The data export contains medicines, prescriptions and visits, and **not** the access code, the
+option code or the PDFs.
 
 ## Before it goes anywhere else
 

@@ -10,7 +10,6 @@ Every item has a `[P1]`–`[P4]` tag, assigned when it is added. **P1** do next 
 
 ## Backlog
 
-- **GOTA-41 · [P2]** Decide how medication data is protected in the database, before any is stored. A medicine list can reveal a diagnosis, and Gota will now also hold access codes and health service numbers. Say which columns are encrypted, what the export includes, and write it in [docs/storage-and-security.md](docs/storage-and-security.md).
 - **GOTA-39 · [P2]** Read prescription guides, as [docs/prescription-guide.md](docs/prescription-guide.md) describes: a parser with invented fixtures, then saving each person's guides and listing their medicines. The access and option codes are read and stored encrypted, and never exported; QR codes are not read. This comes before typed entry, and saving needs GOTA-41. More sample guides are needed to settle the spec's unknowns.
 - **GOTA-42 · [P2]** Medicines per person: taken from a saved guide (GOTA-39) or typed in by hand. Name, strength, units per package, what it is for, notes, in use or stopped, and a confirmed schedule: units at breakfast, lunch, snack, dinner and bedtime, or weekly, monthly or as needed. Units at home. Follows [docs/medication.md](docs/medication.md); needs GOTA-41 and GOTA-39.
 - **GOTA-43 · [P2]** Prescriptions per medicine: number, codes, doctor, reason, packages prescribed and validity. Packages on an expired prescription do not count. Shows what is left and what would expire uncollected. Needs GOTA-42.
