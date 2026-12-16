@@ -12,5 +12,8 @@
     "nodemailer": "^10.6.7",
     "pdfjs-dist": "^6.0.0",
     "pg": "^8.16.0"
+  },
+  "devDependencies": {
+    "jsdom": "^31.3.0"
   }
 }

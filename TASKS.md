@@ -3,7 +3,7 @@
 Every task carries an ID of the form `GOTA-<n>`. IDs are assigned once, never reused, and never
 renumbered.
 
-**Next ID to assign: `GOTA-107`**
+**Next ID to assign: `GOTA-108`**
 
 If this file and history ever disagree, history wins:
 
@@ -15,7 +15,7 @@ git log --oneline | grep -oE 'GOTA-[0-9]+' | sort -t- -k2 -n | tail -1
 
 | ID | Pri | Task | Status | Commit |
 | --- | --- | --- | --- | --- |
-| GOTA-93 | P3 | Try the new screens in a browser | open | — |
+| GOTA-107 | P3 | Look at the new screens by eye in a real browser | open | — |
 | GOTA-96 | P3 | Send one real alert mail from dev | open | — |
 | GOTA-99 | P4 | Fix the line endings with a .gitattributes | open | — |
 | GOTA-100 | P4 | Show the signed-in browsers and expire idle sessions | open | — |
@@ -39,6 +39,7 @@ git log --oneline | grep -oE 'GOTA-[0-9]+' | sort -t- -k2 -n | tail -1
 
 | ID | Pri | Task | Status | Date | Commit |
 | --- | --- | --- | --- | --- | --- |
+| GOTA-93 | P3 | Try the new screens in a browser | done | 2026-12-16 | — |
 | GOTA-94 | P3 | Test the pages by rendering them | done | 2026-12-16 | — |
 | GOTA-95 | P3 | Find the server test that failed once | done | 2026-12-16 | — |
 | GOTA-97 | P3 | Decide whether to seal the person fields | done | 2026-12-16 | — |

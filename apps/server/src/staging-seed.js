@@ -16,7 +16,7 @@ const REPORTS = [
   { date: '10/01/2030', glucose: '112', alt: '55' },
 ];
 
-export async function seedStaging({ pool, fileKey, environment, password }) {
+export async function seedStaging({ pool, fileKey, environment, password, access }) {
   // Two locks on the same door: the setting, and the database's own record of what it is.
   if (environment !== 'staging') throw new Error(`This only runs in staging, and this is ${environment}.`);
   const { rows: marked } = await pool.query(`select environment from instance`).catch(() => ({ rows: [] }));
@@ -38,7 +38,7 @@ export async function seedStaging({ pool, fileKey, environment, password }) {
   const server = createServer();
   await new Promise((resolve) => server.listen(0, '127.0.0.1', resolve));
   const host = `127.0.0.1:${server.address().port}`;
-  server.on('request', await createApp({ pool, fileKey, allowedHosts: [host], environment, log() {} }));
+  server.on('request', await createApp({ pool, fileKey, allowedHosts: [host], environment, log() {}, access }));
   const send = async (account, method, path, body, headers = {}) => {
     const json = body && !Buffer.isBuffer(body);
     const response = await fetch(`http://${host}${path}`, {
