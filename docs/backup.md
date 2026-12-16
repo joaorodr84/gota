@@ -11,7 +11,7 @@ Both need the server's `.env` (or the host's variables) and nothing else install
 | `GOTA_FILE_KEY` | The sealed values inside it: PDFs, medication, health service numbers, second-factor secrets |
 
 A stolen file is useless without the backup key, and with only the backup key the most it shows is
-what the database shows with no file key: names, dates and results, but no PDFs or medication. Keep
+what the database shows with no file key: results and their dates, but no names, birth dates, PDFs or medication. Keep
 both keys in the password manager and on paper, as [secrets.md](secrets.md) says, and never next
 to a backup. `npm run setup` writes both into a new `.env`; for an older `.env`, add
 `GOTA_BACKUP_KEY=` with the output of `node -e "console.log(require('crypto').randomBytes(32).toString('hex'))"`.

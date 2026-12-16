@@ -54,6 +54,18 @@ Open work is listed in [TODO.md](TODO.md).
   `npm run alerts -- --status` exits with 1 when the mail is late, for a monitor to check. The
   mail itself is unchanged.
 
+## 2026-12-16
+
+### Changed
+
+- A person's name, birth date and beneficiary (health service) number are now encrypted in the
+  database with AES-256-GCM, so a copy of the database or a backup no longer shows them in plain
+  text. People already saved are sealed automatically when the server starts. Nothing changes in
+  how the app looks or works. Each sealed row is bound to its person and user, so it cannot be
+  copied onto another person.
+- People are sorted in Portuguese order in the app, since the database can no longer sort them by
+  name.
+
 ## 2026-12-15
 
 ### Added

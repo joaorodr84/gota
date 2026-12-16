@@ -1,16 +1,12 @@
+import { transaction } from '../db.js';
 import { HttpError, readJson, send } from '../http.js';
-
-const PERSON = `id, name, birth_date as "birthDate", beneficiary_number as "beneficiaryNumber",
-  reference_choice as "referenceChoice"`;
+import { createPerson, getPerson, listPeople, updatePerson } from '../person-store.js';
 
 /** The only way to reach a person: someone else's id is answered like a missing one. */
-export async function ownPerson(db, user, id) {
-  const { rows } = await db.query(`select ${PERSON} from person where id = $1 and user_id = $2`, [
-    Number(id),
-    user.id,
-  ]);
-  if (!rows[0]) throw new HttpError(404, 'not_found');
-  return rows[0];
+export async function ownPerson(db, key, user, id) {
+  const person = await getPerson(db, key, user.id, id);
+  if (!person) throw new HttpError(404, 'not_found');
+  return person;
 }
 
 const isDate = (value) =>
@@ -35,37 +31,28 @@ function validChoice(choice) {
   return { default: choice.default, tests: Object.fromEntries(tests) };
 }
 
-export function peopleRoutes({ pool }) {
+export function peopleRoutes({ pool, fileKey }) {
   async function list({ response, user }) {
-    const { rows } = await pool.query(`select ${PERSON} from person where user_id = $1 order by name, id`, [user.id]);
-    send(response, 200, rows);
+    send(response, 200, await listPeople(pool, fileKey, user.id));
   }
 
   async function create({ request, response, user }) {
-    const values = validPerson(await readJson(request));
-    const { rows } = await pool.query(
-      `insert into person (user_id, name, birth_date, beneficiary_number) values ($1, $2, $3, $4)
-       returning ${PERSON}`,
-      [user.id, ...values],
-    );
-    send(response, 201, rows[0]);
+    const [name, birthDate, beneficiaryNumber] = validPerson(await readJson(request));
+    const id = await transaction(pool, (db) => createPerson(db, fileKey, user.id, { name, birthDate, beneficiaryNumber }));
+    send(response, 201, await ownPerson(pool, fileKey, user, id));
   }
 
   async function update({ request, response, user, params }) {
-    const person = await ownPerson(pool, user, params.id);
+    const person = await ownPerson(pool, fileKey, user, params.id);
     const body = await readJson(request);
-    const values = validPerson({ ...person, ...body });
+    const [name, birthDate, beneficiaryNumber] = validPerson({ ...person, ...body });
     const choice = body.referenceChoice ? validChoice(body.referenceChoice) : person.referenceChoice;
-    const { rows } = await pool.query(
-      `update person set name = $1, birth_date = $2, beneficiary_number = $3, reference_choice = $4
-       where id = $5 returning ${PERSON}`,
-      [...values, choice, person.id],
-    );
-    send(response, 200, rows[0]);
+    await updatePerson(pool, fileKey, user.id, person.id, { name, birthDate, beneficiaryNumber }, choice);
+    send(response, 200, await ownPerson(pool, fileKey, user, person.id));
   }
 
   async function remove({ response, user, params }) {
-    const person = await ownPerson(pool, user, params.id);
+    const person = await ownPerson(pool, fileKey, user, params.id);
     await pool.query('delete from person where id = $1', [person.id]);
     send(response, 204);
   }

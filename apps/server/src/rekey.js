@@ -6,6 +6,7 @@
 // Everything sealed, as listed by the schema (a new sealed column must be added here, and
 // rekey.test.js fails if one is forgotten, because it counts the columns of type bytea):
 //   report_file                  the PDF of each report          context user:hash
+//   person.sealed                the name, birth date and beneficiary number   context user:person:identity
 //   person_private.sealed        the health service number       context user:person:person
 //   medicine/prescription/visit  .sealed                         context user:person:<table>
 //   prescription.file            the guide's PDF                 context user:person:guide
@@ -50,6 +51,9 @@ async function records(db) {
     }
   };
 
+  await sealedColumn('person identities',
+    'select id, user_id, sealed from person where sealed is not null order by id',
+    'person', 'sealed', 'id', (r) => context(r.user_id, r.id, 'identity'))();
   await sealedColumn('health service numbers',
     'select pp.person_id, pp.sealed, p.user_id from person_private pp join person p on p.id = pp.person_id order by pp.person_id',
     'person_private', 'sealed', 'person_id', (r) => context(r.user_id, r.person_id, 'person'))();

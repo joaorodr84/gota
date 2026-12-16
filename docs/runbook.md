@@ -149,8 +149,9 @@ under it and unreadable without it.
    it), an old `.env` or `prod.env`, a backup of the computer that ran `npm run setup`.
 2. If the **server still runs** with the key, copy it out of the platform now and save it in both
    places again.
-3. If the key is truly gone: what is still readable is the plain columns (people, dates, results,
-   reference ranges). The PDFs, medicines, prescriptions, visits, health service numbers and two-factor secrets are not.
+3. If the key is truly gone: what is still readable is the plain columns (results, report dates,
+   reference ranges). The people's names, birth dates and beneficiary numbers, the PDFs, medicines, prescriptions, visits, health service numbers and two-factor secrets are not.
+   The people have to be made again by hand, and the results re-attached by re-adding the reports.
    Re-add the PDFs from the originals if the household has them, make a new key, and make a new
    user with `user.js add` and `totp`. Tell the household what was lost.
 4. The cause of a loss is a process failure: after it, do procedure 5 on rehearsal, and check

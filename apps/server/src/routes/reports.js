@@ -5,6 +5,7 @@ import { transaction } from '../db.js';
 import { HttpError, readBody, readJson, send } from '../http.js';
 import { checkImport, sameReport } from '../import.js';
 import { exportMedication } from './medication.js';
+import { listPeople } from '../person-store.js';
 import { ownPerson } from './people.js';
 import { LIMITS, ocrGate, readPdfPages } from '../limits.js';
 import { MAX_SCAN_PAGES, ocrPdf } from '../scan.js';
@@ -60,7 +61,7 @@ function fileName(request) {
 const matchPerson = (people, patient) =>
   people.find(
     (p) =>
-      (patient.beneficiaryNumber && p.number === patient.beneficiaryNumber) ||
+      (patient.beneficiaryNumber && p.beneficiaryNumber === patient.beneficiaryNumber) ||
       (patient.name && plainName(p.name) === plainName(patient.name)),
   );
 
@@ -191,12 +192,14 @@ export function reportRoutes({ pool, fileKey }) {
 
   async function preview({ request, response, user }) {
     const { parsed, hash } = await readReport(request);
-    const { rows: people } = await pool.query(
-      `select p.id, p.name, p.beneficiary_number as number, p.birth_date as born,
-         exists (select 1 from report r where r.person_id = p.id and r.file_sha256 = $2) as has_file
-       from person p where p.user_id = $1`,
+    const people = await listPeople(pool, fileKey, user.id);
+    const { rows: withFile } = await pool.query(
+      `select distinct r.person_id from report r join person p on p.id = r.person_id
+       where p.user_id = $1 and r.file_sha256 = $2`,
       [user.id, hash],
     );
+    const hasFile = new Set(withFile.map((r) => r.person_id));
+    for (const person of people) person.has_file = hasFile.has(person.id);
     const { patient } = parsed;
     const match = matchPerson(people, patient);
     send(response, 200, {
@@ -207,7 +210,7 @@ export function reportRoutes({ pool, fileKey }) {
   }
 
   async function save({ request, response, user, params, url }) {
-    const person = await ownPerson(pool, user, params.id);
+    const person = await ownPerson(pool, fileKey, user, params.id);
     const { file, parsed, hash } = await readReport(request);
     if (parsed.warnings.length > 0 && url.searchParams.get('acceptWarnings') !== '1') {
       throw new HttpError(409, 'has_warnings', { warnings: parsed.warnings });
@@ -234,10 +237,7 @@ export function reportRoutes({ pool, fileKey }) {
   async function previewImport({ request, response, user }) {
     const { data } = await readJson(request, MAX_IMPORT_BYTES);
     const { person, reports, earlier } = checked(data);
-    const { rows: people } = await pool.query(
-      `select id, name, beneficiary_number as number from person where user_id = $1`,
-      [user.id],
-    );
+    const people = await listPeople(pool, fileKey, user.id);
     const saved = await savedReports(pool, people.map((p) => p.id));
     const values = await savedValues(pool, people.map((p) => p.id));
     const has = new Set(values.map((v) => `${v.personId} ${v.key}`));
@@ -256,7 +256,7 @@ export function reportRoutes({ pool, fileKey }) {
   }
 
   async function saveImport({ request, response, user, params, url }) {
-    const person = await ownPerson(pool, user, params.id);
+    const person = await ownPerson(pool, fileKey, user, params.id);
     const { data, fileName: name } = await readJson(request, MAX_IMPORT_BYTES);
     const { reports, earlier } = checked(data);
     const cleanName = String(name ?? '').replace(/[^\p{L}\p{N} ._-]/gu, '').slice(0, 150) || 'report.json';
@@ -293,12 +293,12 @@ export function reportRoutes({ pool, fileKey }) {
   }
 
   async function history({ response, user, params }) {
-    const person = await ownPerson(pool, user, params.id);
+    const person = await ownPerson(pool, fileKey, user, params.id);
     send(response, 200, await loadHistory(pool, person, user));
   }
 
   async function exportPerson({ response, user, params }) {
-    const person = await ownPerson(pool, user, params.id);
+    const person = await ownPerson(pool, fileKey, user, params.id);
     const data = { ...(await loadHistory(pool, person, user)), medication: await exportMedication(pool, fileKey, user, person) };
     send(response, 200, data, {
       'content-disposition': `attachment; filename="gota-person-${person.id}.json"`,

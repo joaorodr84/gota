@@ -1,6 +1,7 @@
 import { decrypt, verifyPassword } from '../crypto.js';
 import { HttpError, readJson, send } from '../http.js';
 import { lockedFor, recordFailure, userKey } from '../login-lock.js';
+import { listPeople } from '../person-store.js';
 import { exportMedication } from './medication.js';
 import { loadHistory } from './reports.js';
 
@@ -16,7 +17,7 @@ const FORMAT = 'gota-account-export-1';
  */
 export function accountRoutes({ pool, fileKey, secureCookies }) {
   async function exportAccount({ response, user }) {
-    const people = (await pool.query('select id, name, birth_date as "birthDate", beneficiary_number as "beneficiaryNumber", reference_choice as "referenceChoice" from person where user_id = $1 order by id', [user.id])).rows;
+    const people = await listPeople(pool, fileKey, user.id);
     const data = [];
     for (const person of people) {
       const history = await loadHistory(pool, person, user);

@@ -5,6 +5,7 @@ import { createApp } from '../src/app.js';
 import { encrypt, sha256 } from '../src/crypto.js';
 import { createPool, migrate } from '../src/db.js';
 import { medicationStore } from '../src/medication-store.js';
+import { sealPeople } from '../src/person-store.js';
 import { rekey, verifyAll } from '../src/rekey.js';
 import { context, sealJson } from '../src/sealed.js';
 import { enrolTotp } from '../src/totp-store.js';
@@ -37,6 +38,7 @@ async function seed() {
   const prescription = await store.insert(pool, 'prescription', { items: [] });
   await store.insert(pool, 'visit', { date: '2026-01-03' });
   await store.setFile(pool, prescription, GUIDE);
+  await sealPeople(pool, OLD);
   await enrolTotp(pool, OLD, 'ana');
   await pool.query('insert into session values ($1, $2, now() + interval \'1 day\')', [sha256(TOKEN), user.id]);
   return { user: user.id, person: person.id, report: report.id, prescription };
@@ -67,7 +69,7 @@ test('every bytea column is either listed as sealed (and re-sealed) or known not
     `select table_name || '.' || column_name as name from information_schema.columns
       where table_schema = $1 and data_type = 'bytea' order by 1`, [SCHEMA]);
   assert.deepEqual(rows.map((r) => r.name), [
-    'app_user.totp_secret', 'medicine.sealed', 'person_private.sealed', 'prescription.file', 'prescription.sealed',
+    'app_user.totp_secret', 'medicine.sealed', 'person.sealed', 'person_private.sealed', 'prescription.file', 'prescription.sealed',
     'recovery_code.code_hash', 'report_file.content', 'report_file.iv', 'report_file.tag', 'session.token_hash', 'visit.sealed',
   ]);
   // Not sealed: hashes of tokens and codes. Everything else is in rekey.js.
@@ -75,7 +77,7 @@ test('every bytea column is either listed as sealed (and re-sealed) or known not
 
 test('--check opens every sealed value and counts them', { skip }, async () => {
   assert.deepEqual(await verifyAll(pool, OLD), {
-    'report files': 1, 'health service numbers': 1, 'medicine records': 1, 'prescription records': 1,
+    'report files': 1, 'person identities': 1, 'health service numbers': 1, 'medicine records': 1, 'prescription records': 1,
     'visit records': 1, 'prescription guides': 1, 'second-factor secrets': 1,
   });
   await assert.rejects(verifyAll(pool, NEW));
@@ -93,7 +95,7 @@ test('a rekey that finds one bad row changes nothing at all', { skip }, async ()
 
 test('after a rekey the new key opens everything, the old one nothing, and the app serves it', { skip }, async () => {
   const counts = await rekey(pool, OLD, NEW);
-  assert.equal(Object.values(counts).reduce((a, b) => a + b, 0), 7);
+  assert.equal(Object.values(counts).reduce((a, b) => a + b, 0), 8);
   await verifyAll(pool, NEW);
   await assert.rejects(verifyAll(pool, OLD));
 

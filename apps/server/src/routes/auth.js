@@ -120,7 +120,7 @@ export function authRoutes({ pool, fileKey, environment = 'production', alertsEx
       if (body.defaultPersonId !== null && !Number.isSafeInteger(body.defaultPersonId)) {
         throw new HttpError(400, 'bad_request');
       }
-      if (body.defaultPersonId !== null) await ownPerson(pool, user, body.defaultPersonId);
+      if (body.defaultPersonId !== null) await ownPerson(pool, fileKey, user, body.defaultPersonId);
       next.defaultPersonId = body.defaultPersonId;
     }
     for (const [field, min, max] of [['warnDays', 0, 90], ['maxMonths', 1, 12]]) {

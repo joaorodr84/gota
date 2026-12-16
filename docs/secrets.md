@@ -4,7 +4,7 @@ Three secrets keep Gota's data safe. None is ever in git, in the image or in a m
 
 | Secret | What it protects | If it leaks | If it is lost |
 | --- | --- | --- | --- |
-| `GOTA_FILE_KEY` | Every stored PDF, every medication record, health service numbers, second-factor secrets | Whoever also gets a copy of the database can read all of it. Rotate with `npm run rekey` at once | **Every sealed value is gone for good.** There is no recovery |
+| `GOTA_FILE_KEY` | Every stored PDF, every medication record, each person's name, birth date and beneficiary number, health service numbers, second-factor secrets | Whoever also gets a copy of the database can read all of it. Rotate with `npm run rekey` at once | **Every sealed value is gone for good.** There is no recovery |
 | `GOTA_BACKUP_KEY` | The encrypted backup files (see [backup.md](backup.md)) | Anyone with a backup file can read its non-sealed data. Make a new key; older files still need the old one | Backups made with it cannot be opened. Keep it as carefully as the file key |
 | `POSTGRES_PASSWORD` | Access to the database | Change it in Postgres and in the host's settings, restart. Nothing is re-sealed | Reset it the same way; the data is intact |
 | `GOTA_SMTP_URL` (mail password, GOTA-82) | Sending alerts | Change it at the mail provider | Same |

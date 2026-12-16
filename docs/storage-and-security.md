@@ -9,7 +9,7 @@ same computer as the app (`docker-compose.yml`), listening on `127.0.0.1` only.
 ## Tables
 
 `apps/server/migrations` is the definition. In short: `app_user`, `session`, `person`, `report`,
-`report_file` (the PDF), `result`, and `reference_range` (every limit a lab has printed, dated,
+`report_file` (the PDF), `result`, `person.sealed` (who they are), and `reference_range` (every limit a lab has printed, dated,
 kept even when its report is deleted).
 
 Flags are computed when shown, so changing the chosen reference never rewrites results.
@@ -24,8 +24,32 @@ Flags are computed when shown, so changing the chosen reference never rewrites r
 | A stolen database dump | PDFs are AES-256-GCM encrypted with a key kept outside the database; passwords and sessions are stored only as hashes |
 | A stolen computer | Disk encryption (BitLocker). Gota does not do this for you |
 
-**What is not encrypted:** names, birth dates, results and file names are plain columns, so they can
-be queried (medication data is encrypted, see below). A database dump must be treated as health data.
+**What is not encrypted:** results, report dates and laboratories, and the file names of reports are plain
+columns, so they can be queried and compared in SQL. A person's name, date of birth and beneficiary
+number are sealed (below), and so are the PDFs and the medication data. Results with no name on
+them say much less than results with one, but a database dump must still be treated as health data.
+
+## Who a person is (GOTA-97, 16 December 2026)
+
+`person.sealed` holds a person's name, date of birth and beneficiary number as one AES-256-GCM value,
+tied to the user and the person (`user:person:identity`) like the medication data. The plain
+columns of the same names are emptied. The owner chose this on 16 December 2026, after the first
+security review had listed the plain columns as accepted.
+
+- **What it costs.** The database can no longer sort or search by name, so the app opens a user's
+  people and sorts them in Portuguese order itself (`src/person-store.js`), and a report is matched to
+  a person on the opened values. A household has a handful of people, so this is cheap; it would
+  not suit thousands.
+- **Moving the old values.** Migration 009 only adds the column. When the server starts it seals
+  every person that is still plain, in one transaction, reading each back under the key before the
+  plain values are cleared, and does nothing if there is nothing left. A person that has not been
+  sealed yet is still read from its plain columns, so there is no moment when the app cannot read.
+- **Dropping the plain columns** is a later release, once nothing could need them: `name` already
+  allows null, and a release only adds (docs/deploy.md).
+- **Rotating the key** re-seals these values too (`npm run rekey`, "person identities").
+- **Still readable without the key:** the id and the owner of each person, which reports and
+  results belong to whom, and every result. The report file name can hold a name if the lab put
+  one in it; reports are named by the file that was uploaded.
 
 ## Medication data (decided 15 December 2026)
 
@@ -110,14 +134,10 @@ task is only the fixes below.
 
 **Found and accepted:**
 
-- **Names, birth dates, health service beneficiary numbers and results are plain columns**
-  (`person.name`, `person.birth_date`, `person.beneficiary_number`, and the `result` table). A copied
-  database exposes them without the key. They are plain because the app lists and sorts people and
-  compares results across reports in SQL. The medication data and PDFs, which say most about a
-  person, are sealed. Sealing the three person fields would be cheap to do (they are only read
-  whole), and is the first thing to do if the data ever goes where more people can reach the
-  database; results are not worth sealing, they would need to be decrypted to every comparison.
-  This is within the sealed-column limit the owner accepted in GOTA-68, but sealing the person fields was not put to the owner as its own question: it is still theirs to decide. [privacy.md](privacy.md) lists them as plain.
+- **Results, report dates, laboratories and report file names are plain columns.** A copied database
+  exposes them without the key, tied to a person id but not to a name (GOTA-97 sealed the name, birth
+  date and beneficiary number). They stay plain because results are compared across reports and
+  charted in SQL; sealing them would mean opening every one for each comparison.
 - **Sessions last 7 days without being renewed** and there is no screen listing them. A lost laptop
   is handled by changing the password, which ends every session.
 - **The database connection is as the URL says.** On a platform's private network it is fine. If

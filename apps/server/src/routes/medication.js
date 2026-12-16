@@ -91,7 +91,7 @@ export function medicationRoutes({ pool, fileKey }) {
     });
 
   async function read({ response, user, params }) {
-    const person = await ownPerson(pool, user, params.id);
+    const person = await ownPerson(pool, fileKey, user, params.id);
     send(response, 200, await loadMedication(pool, fileKey, user, person));
   }
 
@@ -101,7 +101,7 @@ export function medicationRoutes({ pool, fileKey }) {
   }
 
   async function saveGuide({ request, response, user, params, url }) {
-    const person = await ownPerson(pool, user, params.id);
+    const person = await ownPerson(pool, fileKey, user, params.id);
     const { file, guide } = await readGuide(request);
     const record = fromGuide(guide);
     if (guide.warnings.length > 0 && url.searchParams.get('acceptWarnings') !== '1') {
@@ -126,7 +126,7 @@ export function medicationRoutes({ pool, fileKey }) {
       [Number(id), user.id],
     );
     if (!rows[0]) throw new HttpError(404, 'not_found');
-    return ownPerson(pool, user, rows[0].person_id);
+    return ownPerson(pool, fileKey, user, rows[0].person_id);
   }
 
   async function guideFile({ response, user, params }) {
@@ -167,7 +167,7 @@ export function medicationRoutes({ pool, fileKey }) {
   }
 
   async function createMedicine({ request, response, user, params }) {
-    const person = await ownPerson(pool, user, params.id);
+    const person = await ownPerson(pool, fileKey, user, params.id);
     const body = await readJson(request);
     const record = input.medicine(body);
     const id = await change(user, person, async (db, store) => {
@@ -216,7 +216,7 @@ export function medicationRoutes({ pool, fileKey }) {
   }
 
   async function createPrescription({ request, response, user, params }) {
-    const person = await ownPerson(pool, user, params.id);
+    const person = await ownPerson(pool, fileKey, user, params.id);
     const record = input.prescription(await readJson(request), newItemId);
     const id = await change(user, person, async (db, store) => {
       await checkMedicines(db, store, record);
@@ -261,7 +261,7 @@ export function medicationRoutes({ pool, fileKey }) {
   }
 
   async function createVisit({ request, response, user, params }) {
-    const person = await ownPerson(pool, user, params.id);
+    const person = await ownPerson(pool, fileKey, user, params.id);
     const record = input.visit(await readJson(request));
     const id = await change(user, person, async (db, store) => {
       await checkVisit(db, store, record);
@@ -290,7 +290,7 @@ export function medicationRoutes({ pool, fileKey }) {
   }
 
   async function setHealthNumber({ request, response, user, params }) {
-    const person = await ownPerson(pool, user, params.id);
+    const person = await ownPerson(pool, fileKey, user, params.id);
     const healthNumber = input.text((await readJson(request)).healthNumber, 20);
     await pool.query(
       `insert into person_private (person_id, sealed) values ($1, $2)
@@ -315,7 +315,7 @@ export function medicationRoutes({ pool, fileKey }) {
 
   // What comes back from the preview is checked like anything typed in.
   async function saveWorkbook({ request, response, user, params }) {
-    const person = await ownPerson(pool, user, params.id);
+    const person = await ownPerson(pool, fileKey, user, params.id);
     const body = await readJson(request, LIMITS.importBytes);
     if (!Array.isArray(body.medicines) || !Array.isArray(body.prescriptions)) throw new HttpError(400, 'bad_request');
     if (body.medicines.length > 500 || body.prescriptions.length > 500) throw new HttpError(400, 'bad_request');
@@ -355,10 +355,10 @@ export function medicationRoutes({ pool, fileKey }) {
 
   // For a spreadsheet or guide imported into the wrong person. All of it moves, or none of it.
   async function moveAll({ request, response, user, params }) {
-    const from = await ownPerson(pool, user, params.id);
+    const from = await ownPerson(pool, fileKey, user, params.id);
     const { to: target } = await readJson(request);
     if (!Number.isInteger(target)) throw new HttpError(400, 'bad_request');
-    const to = await ownPerson(pool, user, target);
+    const to = await ownPerson(pool, fileKey, user, target);
     if (to.id === from.id) throw new HttpError(400, 'bad_request');
     const moved = await transaction(pool, async (db) => {
       // Always in the same order, so two moves in opposite directions cannot wait on each other.
@@ -374,7 +374,7 @@ export function medicationRoutes({ pool, fileKey }) {
 
   // One transaction with the person locked, so a failure leaves everything in place.
   async function removeAll({ response, user, params }) {
-    const person = await ownPerson(pool, user, params.id);
+    const person = await ownPerson(pool, fileKey, user, params.id);
     await change(user, person, async (db) => {
       for (const kind of ['visit', 'prescription', 'medicine']) {
         await db.query(`delete from ${kind} where person_id = $1`, [person.id]);

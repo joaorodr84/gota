@@ -23,7 +23,7 @@ Things in square brackets are filled in when the host is chosen and the account 
 | Account: user name, password hash (scrypt), theme and reminder settings | `app_user` | Password hashed; the rest plain | The account is deleted |
 | Two-factor secret, recovery code hashes | `app_user`, `recovery_code` | Secret sealed with `GOTA_FILE_KEY`; codes hashed | The account is deleted |
 | Sessions | `session` | Only a hash of the cookie | 7 days, or sign-out |
-| People: name, date of birth, beneficiary number | `person` | **Plain columns** (searched and shown) | The person or account is deleted |
+| People: name, date of birth, beneficiary number | `person` | AES-256-GCM sealed (GOTA-97) | The person or account is deleted |
 | Reports and results: laboratory, date, every value and unit, notes | `report`, `result` | **Plain columns** | The report, person or account is deleted |
 | The original PDFs | `report_file` | AES-256-GCM, key outside the database | With the report |
 | Reference ranges printed by labs | `reference_range` | Plain; no person in it | The account is deleted |
@@ -80,7 +80,7 @@ data is as sensitive as data gets, so it is done anyway, short.
 | Risk | Likelihood | Harm | What reduces it | What is left |
 | --- | --- | --- | --- | --- |
 | A stranger signs in (stolen or guessed password) | Medium on the internet | High: results and medicines exposed | No sign-up; 14-character minimum; two-factor required; lock after 5 failures per name and 20 per address, kept in the database; HTTPS only | A phished password and code together |
-| A database dump leaks (host breach, bad backup handling) | Low | High | PDFs and medication sealed; backups fully encrypted under a separate key; Postgres not published on a port | Names, birth dates and results are plain columns, so a dump exposes them. Accepted for searchability; the host's disk and access controls are the cover |
+| A database dump leaks (host breach, bad backup handling) | Low | High | PDFs and medication sealed; backups fully encrypted under a separate key; Postgres not published on a port | Results, dates and laboratories are plain columns, so a dump exposes them, though not whose they are by name (names, birth dates and beneficiary numbers are sealed). Accepted so results can be compared and charted; the host's disk and access controls are the cover |
 | The file key or backup key leaks, or is lost | Low | Leak: high. Loss: every PDF and medication record unreadable | Secrets in the platform, never in the image or git; key rotation (`npm run rekey`); the owner's offline copy | Losing both copies of the key; see the runbook |
 | The provider reads the data | Low | High | Contract and region checks; sealed columns | Memory of the running server is readable by the provider by nature |
 | Health data reaches a third party through logs or errors | Low | High | Logs carry no health data and a test with invented names guards it; no third-party error tracker | A future change that logs a body; the test is the guard |
@@ -152,7 +152,7 @@ O que está entre parênteses retos preenche-se quando se escolher o alojamento 
 | Conta: nome de utilizador, hash da palavra-passe (scrypt), tema e lembretes | `app_user` | Palavra-passe em hash; o resto em claro | Até a conta ser apagada |
 | Segredo de dois passos, hashes dos códigos de recuperação | `app_user`, `recovery_code` | Segredo selado com `GOTA_FILE_KEY`; códigos em hash | Até a conta ser apagada |
 | Sessões | `session` | Só um hash do cookie | 7 dias, ou ao terminar a sessão |
-| Pessoas: nome, data de nascimento, número de beneficiário | `person` | **Colunas em claro** (são pesquisadas e mostradas) | Até a pessoa ou a conta serem apagadas |
+| Pessoas: nome, data de nascimento, número de beneficiário | `person` | Selados com AES-256-GCM (GOTA-97) | Até a pessoa ou a conta serem apagadas |
 | Relatórios e resultados: laboratório, data, valores, unidades, notas | `report`, `result` | **Colunas em claro** | Até o relatório, a pessoa ou a conta serem apagados |
 | Os PDF originais | `report_file` | AES-256-GCM, chave fora da base de dados | Com o relatório |
 | Limites de referência impressos pelos laboratórios | `reference_range` | Em claro; sem pessoas | Até a conta ser apagada |
@@ -210,8 +210,8 @@ secção 6 em inglês; as medidas e o que fica por cobrir são os mesmos:
   segundo fator obrigatório, bloqueio após 5 falhas por nome e 20 por endereço, só HTTPS. Resta
   uma palavra-passe e um código obtidos em conjunto por burla.
 - **Fuga da base de dados:** PDF e medicação selados, cópias cifradas com outra chave, Postgres sem
-  porta pública. Resta que nomes, datas de nascimento e resultados estão em claro, aceite para
-  poderem ser pesquisados.
+  porta pública. Resta que os resultados, as datas e os laboratórios estão em claro (sem o nome nem
+  a data de nascimento, que estão selados), aceite para poderem ser comparados e desenhados.
 - **Fuga ou perda da chave:** segredos na plataforma, rotação com `npm run rekey`, cópia fora de
   linha do dono. Perder as duas cópias torna ilegíveis todos os PDF e a medicação.
 - **O fornecedor lê os dados:** verificação de contrato e região; colunas seladas. A memória do

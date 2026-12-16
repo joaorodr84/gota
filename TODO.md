@@ -23,7 +23,6 @@ Every item has a `[P1]`–`[P4]` tag, assigned when it is added. **P1** do next 
 - **GOTA-94 · [P3]** A test that renders a page with a DOM (jsdom or similar) so a bug like the stray "false" of GOTA-88 is caught by `npm test`. The web tests have no DOM today.
 - **GOTA-95 · [P3]** One server test failed once during GOTA-86 and passed on two reruns; the cause is unknown. Run the suite many times, find which test and why (timing, a shared schema, the lock), and fix it.
 - **GOTA-96 · [P3]** Send one real alert mail from dev with a real SMTP account (`npm run alerts -- <user> <email>`) and read it. The mail code has only run against a stand-in. Docs: [docs/alerts.md](docs/alerts.md).
-- **GOTA-97 · [P3]** Decide whether `person.name`, `birth_date` and `beneficiary_number` are sealed like the medication data. They are plain columns today, a copied database shows them. Cheap to do (read whole, never searched in SQL except the name sort); the owner has not been asked. See the accepted findings in [docs/storage-and-security.md](docs/storage-and-security.md).
 - **GOTA-99 · [P4]** A `.gitattributes` so Windows checkouts stop turning files into CRLF: it hid a failing test for weeks (GOTA-77) and git warns on every commit. Needs a one-time renormalise.
 - **GOTA-100 · [P4]** Sessions last 7 days with no renewal and no list. Add a list of signed-in browsers with a way to end one, and an idle timeout. Accepted for now in [docs/storage-and-security.md](docs/storage-and-security.md).
 
