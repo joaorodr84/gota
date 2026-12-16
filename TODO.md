@@ -20,7 +20,6 @@ Every item has a `[P1]`–`[P4]` tag, assigned when it is added. **P1** do next 
 - **GOTA-63 · [P3]** Straighten and clean the image before OCR, read the reference column a second time, and put a mark on the page where each value was read.
 - **GOTA-64 · [P3]** On adding a guide, list medicines that are new, missing, or have a different strength or name from the saved list. It lists differences only and judges none.
 - **GOTA-93 · [P3]** Open the app in a browser and try what was only tested without one: the account page (download everything, delete with a throwaway user), the staging and late-alert banners, the sign-in code field, the import and guide previews after GOTA-88.
-- **GOTA-94 · [P3]** A test that renders a page with a DOM (jsdom or similar) so a bug like the stray "false" of GOTA-88 is caught by `npm test`. The web tests have no DOM today.
 - **GOTA-96 · [P3]** Send one real alert mail from dev with a real SMTP account (`npm run alerts -- <user> <email>`) and read it. The mail code has only run against a stand-in. Docs: [docs/alerts.md](docs/alerts.md).
 - **GOTA-99 · [P4]** A `.gitattributes` so Windows checkouts stop turning files into CRLF: it hid a failing test for weeks (GOTA-77) and git warns on every commit. Needs a one-time renormalise.
 - **GOTA-100 · [P4]** Sessions last 7 days with no renewal and no list. Add a list of signed-in browsers with a way to end one, and an idle timeout. Accepted for now in [docs/storage-and-security.md](docs/storage-and-security.md).

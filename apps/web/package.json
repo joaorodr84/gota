@@ -3,9 +3,12 @@
   "version": "0.1.0",
   "private": true,
   "type": "module",
-  "scripts": { "test": "node --test test/*.test.js" },
+  "scripts": {
+    "test": "node --test test/*.test.js"
+  },
   "devDependencies": {
     "@gota/parsers": "0.1.0",
+    "jsdom": "^31.3.0",
     "pdfjs-dist": "^6.0.0"
   }
 }
