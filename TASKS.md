@@ -3,7 +3,7 @@
 Every task carries an ID of the form `GOTA-<n>`. IDs are assigned once, never reused, and never
 renumbered.
 
-**Next ID to assign: `GOTA-92`**
+**Next ID to assign: `GOTA-107`**
 
 If this file and history ever disagree, history wins:
 
@@ -15,6 +15,21 @@ git log --oneline | grep -oE 'GOTA-[0-9]+' | sort -t- -k2 -n | tail -1
 
 | ID | Pri | Task | Status | Commit |
 | --- | --- | --- | --- | --- |
+| GOTA-92 | P2 | Make the first real backup of the dev data and verify it | open | — |
+| GOTA-93 | P3 | Try the new screens in a browser | open | — |
+| GOTA-94 | P3 | Test the pages by rendering them | open | — |
+| GOTA-95 | P3 | Find the server test that failed once | open | — |
+| GOTA-96 | P3 | Send one real alert mail from dev | open | — |
+| GOTA-97 | P3 | Decide whether to seal the person fields | open | — |
+| GOTA-98 | P4 | Decide what environment the dev database is | open | — |
+| GOTA-99 | P4 | Fix the line endings with a .gitattributes | open | — |
+| GOTA-100 | P4 | Show the signed-in browsers and expire idle sessions | open | — |
+| GOTA-101 | P4 | Choose the host and check its terms | open | — |
+| GOTA-102 | P4 | Make staging and rehearse the runbook | open | — |
+| GOTA-103 | P4 | Repeat the security review on staging | open | — |
+| GOTA-104 | P4 | Protect main, switch on Dependabot and secure the accounts | open | — |
+| GOTA-105 | P4 | Set the secrets, variables and schedules | open | — |
+| GOTA-106 | P4 | First release and first real data on the host | open | — |
 | GOTA-56 | P4 | Install Gota on a phone as a web app | open | — |
 | GOTA-57 | P4 | Native mobile app | open | — |
 | GOTA-47 | P4 | Look up medicines in Infarmed's database | open | — |
