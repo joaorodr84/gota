@@ -11,6 +11,7 @@ import { createApp } from '../src/app.js';
 import { migrate } from '../src/db.js';
 import { claimInstance } from '../src/environment.js';
 import { seedStaging } from '../src/staging-seed.js';
+import { exampleWorkbook } from './make-xlsx.js';
 import { codeAt, fromBase32, stepAt } from '../src/totp.js';
 import { schemaPool } from './seed.js';
 
@@ -58,7 +59,8 @@ before(async () => {
   // The browser's fetch, with its cookie: the page code calls fetch('/api/...') and keeps no token itself.
   let cookie = '';
   const browserFetch = async (path, options = {}) => {
-    const response = await realFetch(new URL(path, origin), { ...options, headers: { ...options.headers, ...(cookie && { cookie }) } });
+    const body = typeof options.body?.arrayBuffer === 'function' ? Buffer.from(await options.body.arrayBuffer()) : options.body;
+    const response = await realFetch(new URL(path, origin), { ...options, body, headers: { ...options.headers, ...(cookie && { cookie }) } });
     const set = response.headers.get('set-cookie');
     if (set) cookie = set.startsWith('gota_session=;') || /Max-Age=0/.test(set) ? '' : set.split(';')[0];
     return response;
@@ -128,7 +130,41 @@ test('the account page offers the download, and refuses a delete with the wrong 
   assert.equal((await db.pool.query(`select count(*)::int as n from app_user where username = 'staging-ana'`)).rows[0].n, 1);
 });
 
+test('a workbook is uploaded on the page, a medicine with no time of day is asked about, and saved as weekly (GOTA-58)', { skip }, async () => {
+  window.location.hash = '#/medication/import';
+  await until(() => window.document.querySelector('input[type=file]'), 'the import tab');
+  const input = window.document.querySelector('input[type=file]');
+  const file = new window.File([exampleWorkbook()], 'exemplo.xlsx');
+  Object.defineProperty(input, 'files', { value: [file], configurable: true });
+  input.dispatchEvent(new window.Event('change', { bubbles: true }));
+  await until(() => text().includes('Inventazol'), 'the preview');
+  const rows = [...window.document.querySelectorAll('#app .stack')].filter((r) => r.textContent.includes('Inventazol'));
+  assert.equal(rows.length, 1, 'only the medicine with no time of day is asked about');
+  assert.equal(window.document.querySelectorAll('main select').length, 1);
+  const [kind, amount] = [rows[0].querySelector('select'), rows[0].querySelector('input[type=number]')];
+  assert.equal(kind.value, 'needed');
+  assert.equal(amount.hidden, true, 'the amount is hidden while it stays as needed');
+  const save = [...window.document.querySelectorAll('button.primary')].find((b) => b.closest('p'));
+  const click = () => save.dispatchEvent(new window.MouseEvent('click', { bubbles: true, cancelable: true }));
+  // Weekly with no amount is not sent: the page says which one.
+  kind.value = 'weekly';
+  kind.dispatchEvent(new window.Event('change'));
+  assert.equal(amount.hidden, false);
+  click();
+  await until(() => /Inventazol/.test(window.document.querySelector('[role=alert]')?.textContent ?? ''), 'the missing amount message');
+  const person = (await (await globalThis.fetch('/api/people')).json())[0];
+  const before = (await (await globalThis.fetch(`/api/people/${person.id}/medication`)).json()).medicines.length;
+  amount.value = '1';
+  click();
+  await until(() => window.document.querySelector('[role=status]')?.textContent.length > 0, 'the saved message');
+  const saved = (await (await globalThis.fetch(`/api/people/${person.id}/medication`)).json()).medicines;
+  assert.deepEqual(saved.find((m) => m.name.startsWith('Inventazol')).schedule, { kind: 'weekly', amount: 1 });
+  assert.ok(saved.length > before);
+});
+
 test('the download really holds the account, and then the delete form removes it', { skip }, async () => {
+  window.location.hash = '#/account';
+  await until(() => window.document.querySelector('button.danger'), 'the account page');
   const exported = await (await globalThis.fetch('/api/me/export')).json();
   assert.equal(exported.account.username, 'staging-ana');
   assert.equal(exported.people[0].reports.length, 3);

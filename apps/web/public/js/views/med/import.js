@@ -1,6 +1,7 @@
 import { api } from '../../api.js';
 import { h, replaceWith } from '../../dom.js';
 import { formatDate, t } from '../../i18n.js';
+import { askedSchedule } from '../../meds.js';
 import { scheduleText } from './medicines.js';
 
 /** Shows what the workbook holds; only the ticked entries are saved. */
@@ -15,8 +16,23 @@ export function importTab({ person, people, data }) {
       const box = h('input', { type: 'checkbox', checked: true });
       return { entry, box, element: h('label', { class: 'inline' }, box, label) };
     };
-    const meds = medicines.map((m) => tick(m,
-      `${m.key} · ${scheduleText(m.schedule)}${m.inUse ? '' : ` · ${t('stopped')}`}`));
+    // A medicine in use with no time of day would all come in as "as needed", which is wrong for a
+    // weekly one and leaves it out of the forecast: each is asked about, "as needed" being the default.
+    const meds = medicines.map((m) => {
+      const row = tick(m, `${m.key} · ${scheduleText(m.schedule)}${m.inUse ? '' : ` · ${t('stopped')}`}`);
+      if (!(m.inUse && m.schedule.kind === 'needed')) return row;
+      const kind = h('select', { 'aria-label': `${t('howOften')}: ${m.key}` },
+        ['needed', 'weekly', 'monthly'].map((k) => h('option', { value: k }, t(`kind_${k}`))));
+      const amount = h('input', { type: 'number', min: 0, step: 'any', inputmode: 'decimal', 'aria-label': `${t('unitsEachTime')}: ${m.key}` });
+      const sync = () => { amount.hidden = kind.value === 'needed'; };
+      kind.addEventListener('change', sync);
+      sync();
+      row.element = h('div', { class: 'stack' }, row.element,
+        m.notes && h('p', { class: 'muted' }, `${t('notes')}: ${m.notes}`),
+        h('div', { class: 'row' }, h('label', {}, t('howOften'), kind), h('label', {}, t('unitsEachTime'), amount)));
+      row.chosen = () => askedSchedule(kind.value, Number(amount.value));
+      return row;
+    });
     const scripts = prescriptions.map((p) => tick(p,
       `${formatDate(p.issuedOn)} · ${p.doctor || t('noDoctor')}: ${p.items.map((i) => `${i.packages} × ${i.description}`).join(', ')}`));
     replaceWith(preview,
@@ -27,10 +43,17 @@ export function importTab({ person, people, data }) {
         class: 'primary',
         onclick: async (event) => {
           message.textContent = '';
+          const ticked = meds.filter((m) => m.box.checked);
+          // Asked, but not answered: say which one, before anything is sent.
+          const unanswered = ticked.find((m) => m.chosen && !m.chosen());
+          if (unanswered) {
+            message.textContent = `${unanswered.entry.key}: ${t('schedule_empty')}`;
+            return;
+          }
           event.target.disabled = true;
           try {
             const counts = await api('POST', `/people/${person.id}/workbook`, { json: {
-              medicines: meds.filter((m) => m.box.checked).map((m) => m.entry),
+              medicines: ticked.map((m) => (m.chosen ? { ...m.entry, schedule: m.chosen() } : m.entry)),
               prescriptions: scripts.filter((s) => s.box.checked).map((s) => s.entry),
             } });
             preview.replaceChildren();

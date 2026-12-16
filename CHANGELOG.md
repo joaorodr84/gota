@@ -56,6 +56,15 @@ Open work is listed in [TODO.md](TODO.md).
 
 ## 2026-12-16
 
+### Added
+
+- The workbook import preview asks about each medicine in use that has no time of day: how often
+  it is taken (as needed, weekly or monthly) and how many units each time. Before, all of them
+  silently came in as "as needed", which left weekly and monthly ones out of the forecast; now
+  they appear in it. "As needed" stays the default, the medicine's own notes are shown beside the
+  question, and nothing is guessed from them. A weekly or monthly medicine without an amount is
+  not saved, and the preview names it.
+
 ### Changed
 
 - A person's name, birth date and beneficiary (health service) number are now encrypted in the

@@ -1,7 +1,7 @@
 // Every name and number here is invented.
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { actions, dose, forecast, isExpired, medicationEvents, needsRenewal, renewalTexts, packagesLeft, perDay, pharmacyRequest, pharmacyText, unitsAtHome } from '../public/js/meds.js';
+import { actions, dose, forecast, isExpired, medicationEvents, needsRenewal, renewalTexts, packagesLeft, perDay, pharmacyRequest, pharmacyText, unitsAtHome, askedSchedule } from '../public/js/meds.js';
 
 test('units per day follow the schedule', () => {
   assert.equal(perDay({ kind: 'daily', breakfast: 1, lunch: 0, snack: 0, dinner: 0.5, bedtime: 0 }), 1.5);
@@ -110,4 +110,16 @@ test('medication events are the starts, stops and dose changes, in order', () =>
     { name: 'Inventazol', strength: '', startedOn: null, stoppedOn: '2030-02-01' },
   ]);
   assert.deepEqual(events.map((e) => [e.date, e.kind]), [['2030-01-01', 'started'], ['2030-02-01', 'stopped'], ['2030-03-01', 'changed']]);
+});
+
+test('a medicine with no time of day stays as needed unless a weekly or monthly amount is given (GOTA-58)', () => {
+  assert.deepEqual(askedSchedule('needed', NaN), { kind: 'needed', amount: 0 });
+  assert.deepEqual(askedSchedule('needed', 5), { kind: 'needed', amount: 0 });
+  assert.deepEqual(askedSchedule('weekly', 1), { kind: 'weekly', amount: 1 });
+  assert.deepEqual(askedSchedule('monthly', 0.5), { kind: 'monthly', amount: 0.5 });
+  // Not answered, or not a number: null, so the page says so instead of sending it.
+  assert.equal(askedSchedule('weekly', 0), null);
+  assert.equal(askedSchedule('weekly', NaN), null);
+  assert.equal(askedSchedule('monthly', -1), null);
+  assert.equal(askedSchedule('daily', 1), null);
 });

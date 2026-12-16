@@ -27,7 +27,6 @@ git log --oneline | grep -oE 'GOTA-[0-9]+' | sort -t- -k2 -n | tail -1
 | GOTA-56 | P4 | Install Gota on a phone as a web app | open | — |
 | GOTA-57 | P4 | Native mobile app | open | — |
 | GOTA-47 | P4 | Look up medicines in Infarmed's database | open | — |
-| GOTA-58 | P2 | Ask how a medicine is taken when the workbook gives no time of day | open | — |
 | GOTA-60 | P2 | Everything to do for the whole family on one page | open | — |
 | GOTA-61 | P3 | A sheet to take to the doctor | open | — |
 | GOTA-62 | P3 | Keep the scanned PDF with a report read by OCR | open | — |
@@ -38,6 +37,7 @@ git log --oneline | grep -oE 'GOTA-[0-9]+' | sort -t- -k2 -n | tail -1
 
 | ID | Pri | Task | Status | Date | Commit |
 | --- | --- | --- | --- | --- | --- |
+| GOTA-58 | P2 | Ask how a medicine is taken when the workbook gives no time of day | done | 2026-12-16 | — |
 | GOTA-99 | P4 | Fix the line endings with a .gitattributes | done | 2026-12-16 | — |
 | GOTA-93 | P3 | Try the new screens in a browser | done | 2026-12-16 | — |
 | GOTA-94 | P3 | Test the pages by rendering them | done | 2026-12-16 | — |

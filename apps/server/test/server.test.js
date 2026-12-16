@@ -418,6 +418,27 @@ test('a workbook is previewed and saved once', { skip }, async () => {
   assert.equal((await call(other, 'POST', `/api/people/${person.id}/workbook`, { body: preview.json })).status, 404);
 });
 
+test('a medicine the workbook gave no time of day for is saved as the preview asked, weekly or still as needed (GOTA-58)', { skip }, async () => {
+  const person = await newPerson(ana, 'Pessoa Semanal');
+  const preview = await call(ana, 'POST', '/api/workbook/parse', { body: exampleWorkbook() });
+  const inventazol = preview.json.medicines.find((m) => m.key.startsWith('Inventazol'));
+  // What the preview alone says: in use, no times, so it would be kept as needed.
+  assert.equal(inventazol.inUse, true);
+  assert.deepEqual(inventazol.schedule, { kind: 'needed', amount: 0 });
+  assert.ok(preview.json.warnings.some((w) => w.type === 'as_needed' && w.name.startsWith('Inventazol')));
+  // The page lets the person say "1 a week" before saving; the saved record must be that.
+  const asked = { ...preview.json, medicines: preview.json.medicines.map((m) => (m === inventazol ? { ...m, schedule: { kind: 'weekly', amount: 1 } } : m)) };
+  assert.equal((await call(ana, 'POST', `/api/people/${person.id}/workbook`, { body: asked })).status, 201);
+  const saved = (await medication(ana, person)).medicines;
+  assert.deepEqual(saved.find((m) => m.name.startsWith('Inventazol')).schedule, { kind: 'weekly', amount: 1 });
+  // The others are untouched by it.
+  assert.equal(saved.find((m) => m.name.startsWith('Exemplamina')).schedule.kind, 'daily');
+  // A weekly one with no amount is refused, as it would be if typed in.
+  const empty = await newPerson(ana, 'Pessoa Sem Quantidade');
+  const bad = { ...asked, medicines: asked.medicines.map((m) => (m.key.startsWith('Inventazol') ? { ...m, schedule: { kind: 'weekly', amount: 0 } } : m)) };
+  assert.equal((await call(ana, 'POST', `/api/people/${empty.id}/workbook`, { body: bad })).status, 400);
+});
+
 test('all of a person\'s medication moves to another person together, or not at all', { skip }, async () => {
   const wrong = await newPerson(ana, 'Pessoa Errada');
   const right = await newPerson(ana, 'Pessoa Certa');

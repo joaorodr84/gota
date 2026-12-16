@@ -12,6 +12,17 @@ export function perDay(schedule) {
   return 0;
 }
 
+/**
+ * The schedule for a medicine the workbook gave no time of day for, from what was chosen when it was
+ * previewed (GOTA-58). "As needed" stays the default; a weekly or monthly one needs an amount, or
+ * it could not be forecast, and null says so.
+ */
+export function askedSchedule(kind, amount) {
+  if (kind === 'needed') return { kind: 'needed', amount: 0 };
+  if (kind !== 'weekly' && kind !== 'monthly') return null;
+  return Number.isFinite(amount) && amount > 0 ? { kind, amount } : null;
+}
+
 /** A number of units as it is written on a medication table: 0.5 is "1/2", 1.5 is "1 1/2". */
 export function dose(units) {
   const whole = Math.floor(units);

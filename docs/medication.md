@@ -44,6 +44,13 @@ The workbook in use today has these parts, and Gota should lose none of them:
 | Below each prescription | The text to email to the pharmacy, built by formulas |
 | Stock sheet | Packages left per medicine across prescriptions, the days they cover, and a colour for 0, 1 and 2 or more |
 
+The workbook has no column for how often a medicine is taken when it is not taken at set times of
+day, so a medicine in use with nothing in the five time columns would come in as "as needed", which
+is wrong for a weekly one and leaves it out of the forecast. The import preview therefore asks about
+each such medicine (GOTA-58): as needed (the default), weekly or monthly, with the units each time.
+It shows the medicine's own notes beside the question and does not guess from them. Weekly or monthly
+with no amount is not sent.
+
 What Gota does better:
 
 - A package on an expired prescription must not count as stock (the workbook counts it).

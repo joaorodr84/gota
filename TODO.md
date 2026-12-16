@@ -13,7 +13,6 @@ Every item has a `[P1]`–`[P4]` tag, assigned when it is added. **P1** do next 
 - **GOTA-47 · [P4]** Fill in a medicine from Infarmed's database instead of typing it. Parked until its price and terms of use are confirmed in writing with Infarmed; a draft request is in [docs/infarmed-request.md](docs/infarmed-request.md), for the owner to send.
 - **GOTA-56 · [P4]** Installable web app over HTTPS. Needs a public HTTPS address, so it waits for the owner to host Gota (the code for it is done; see "To host it" in [docs/hosting-plan.md](docs/hosting-plan.md)). See [docs/mobile.md](docs/mobile.md).
 - **GOTA-57 · [P4]** Parked until the installable web app (GOTA-56) proves not enough. See [docs/mobile.md](docs/mobile.md).
-- **GOTA-58 · [P2]** In the workbook import preview, ask how often each medicine with no time of day is taken. Today they all come in as S.O.S., which is wrong for a weekly one and leaves it out of the forecast.
 - **GOTA-60 · [P2]** One To do page across all people, so nobody has to switch person to find that something is due.
 - **GOTA-61 · [P3]** One PDF with the medication table, the latest out-of-range results with their trend, and the prescriptions about to end.
 - **GOTA-62 · [P3]** Store the scan, encrypted like other reports, so a value can be checked again later.
