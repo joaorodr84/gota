@@ -15,7 +15,7 @@ git log --oneline | grep -oE 'GOTA-[0-9]+' | sort -t- -k2 -n | tail -1
 
 | ID | Pri | Task | Status | Commit |
 | --- | --- | --- | --- | --- |
-| GOTA-56 | P3 | Install Gota on a phone as a web app | open | — |
+| GOTA-56 | P4 | Install Gota on a phone as a web app | open | — |
 | GOTA-57 | P4 | Native mobile app | open | — |
 | GOTA-47 | P4 | Look up medicines in Infarmed's database | open | — |
 | GOTA-58 | P2 | Ask how a medicine is taken when the workbook gives no time of day | open | — |

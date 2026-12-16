@@ -11,7 +11,7 @@ Every item has a `[P1]`–`[P4]` tag, assigned when it is added. **P1** do next 
 ## Backlog
 
 - **GOTA-47 · [P4]** Fill in a medicine from Infarmed's database instead of typing it. Parked until its price and terms of use are confirmed in writing with Infarmed; a draft request is in [docs/infarmed-request.md](docs/infarmed-request.md), for the owner to send.
-- **GOTA-56 · [P3]** Installable web app over HTTPS. Needs GOTA-55 and the hosting tasks, starting with GOTA-68 and GOTA-72. See [docs/mobile.md](docs/mobile.md).
+- **GOTA-56 · [P4]** Installable web app over HTTPS. Needs GOTA-55 and the hosting tasks, starting with GOTA-68 and GOTA-72. See [docs/mobile.md](docs/mobile.md).
 - **GOTA-57 · [P4]** Parked until the installable web app (GOTA-56) proves not enough. See [docs/mobile.md](docs/mobile.md).
 - **GOTA-58 · [P2]** In the workbook import preview, ask how often each medicine with no time of day is taken. Today they all come in as S.O.S., which is wrong for a weekly one and leaves it out of the forecast.
 - **GOTA-60 · [P2]** One To do page across all people, so nobody has to switch person to find that something is due.
