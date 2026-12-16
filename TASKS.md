@@ -15,7 +15,6 @@ git log --oneline | grep -oE 'GOTA-[0-9]+' | sort -t- -k2 -n | tail -1
 
 | ID | Pri | Task | Status | Commit |
 | --- | --- | --- | --- | --- |
-| GOTA-92 | P2 | Make the first real backup of the dev data and verify it | open | — |
 | GOTA-93 | P3 | Try the new screens in a browser | open | — |
 | GOTA-94 | P3 | Test the pages by rendering them | open | — |
 | GOTA-95 | P3 | Find the server test that failed once | open | — |
@@ -44,6 +43,7 @@ git log --oneline | grep -oE 'GOTA-[0-9]+' | sort -t- -k2 -n | tail -1
 
 | ID | Pri | Task | Status | Date | Commit |
 | --- | --- | --- | --- | --- | --- |
+| GOTA-92 | P2 | Make the first real backup of the dev data and verify it | done | 2026-12-16 | — |
 | GOTA-91 | P3 | Tell the start-services agent about the 14-character password, two-factor and the backup key | done | 2026-12-16 | — |
 | GOTA-90 | P3 | Say plainly that hosting is prepared and parked, and bring the docs and README in line | done | 2026-12-16 | — |
 | GOTA-89 | P3 | Make server.test.js use a scratch schema | done | 2026-12-15 | — |

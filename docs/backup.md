@@ -35,6 +35,15 @@ npm run restore -- <file>               # loads it into the EMPTY database in DA
 - Sessions and sign-in locks are not in a backup. After a restore everyone signs in again, and
   nobody can be signed in by a stolen file.
 
+## Tried on real data
+
+On 16 December 2026 the first backup of the developer's own database was made and verified with
+`restore --verify`: every table's row count matched and every sealed value (report files, medicine
+and prescription records) opened with the file key, and `rekey --check` agreed. It was on the same
+computer as the database, so it is a rehearsal and not yet a backup: a copy has to leave the
+computer (an external drive, or the off-site storage below) before it protects against losing it.
+The restore into an empty database, not only the verify, has still never been done on real data.
+
 ## What the file is
 
 Gzip, then AES-256-GCM in 1 MiB frames whose authenticated data names their position and whether

@@ -19,7 +19,6 @@ Every item has a `[P1]`–`[P4]` tag, assigned when it is added. **P1** do next 
 - **GOTA-62 · [P3]** Store the scan, encrypted like other reports, so a value can be checked again later.
 - **GOTA-63 · [P3]** Straighten and clean the image before OCR, read the reference column a second time, and put a mark on the page where each value was read.
 - **GOTA-64 · [P3]** On adding a guide, list medicines that are new, missing, or have a different strength or name from the saved list. It lists differences only and judges none.
-- **GOTA-92 · [P2]** Add `GOTA_BACKUP_KEY` to the dev `.env` and make the first backup of the real dev data, then check it with `npm run restore -- --verify`. Backup, restore and `rekey --check` have only ever run on invented data. Docs: [docs/backup.md](docs/backup.md).
 - **GOTA-93 · [P3]** Open the app in a browser and try what was only tested without one: the account page (download everything, delete with a throwaway user), the staging and late-alert banners, the sign-in code field, the import and guide previews after GOTA-88.
 - **GOTA-94 · [P3]** A test that renders a page with a DOM (jsdom or similar) so a bug like the stray "false" of GOTA-88 is caught by `npm test`. The web tests have no DOM today.
 - **GOTA-95 · [P3]** One server test failed once during GOTA-86 and passed on two reruns; the cause is unknown. Run the suite many times, find which test and why (timing, a shared schema, the lock), and fix it.
