@@ -17,7 +17,6 @@ git log --oneline | grep -oE 'GOTA-[0-9]+' | sort -t- -k2 -n | tail -1
 | --- | --- | --- | --- | --- |
 | GOTA-93 | P3 | Try the new screens in a browser | open | — |
 | GOTA-94 | P3 | Test the pages by rendering them | open | — |
-| GOTA-95 | P3 | Find the server test that failed once | open | — |
 | GOTA-96 | P3 | Send one real alert mail from dev | open | — |
 | GOTA-99 | P4 | Fix the line endings with a .gitattributes | open | — |
 | GOTA-100 | P4 | Show the signed-in browsers and expire idle sessions | open | — |
@@ -41,6 +40,7 @@ git log --oneline | grep -oE 'GOTA-[0-9]+' | sort -t- -k2 -n | tail -1
 
 | ID | Pri | Task | Status | Date | Commit |
 | --- | --- | --- | --- | --- | --- |
+| GOTA-95 | P3 | Find the server test that failed once | done | 2026-12-16 | — |
 | GOTA-97 | P3 | Decide whether to seal the person fields | done | 2026-12-16 | — |
 | GOTA-98 | P4 | Decide what environment the dev database is | done | 2026-12-16 | — |
 | GOTA-92 | P2 | Make the first real backup of the dev data and verify it | done | 2026-12-16 | — |

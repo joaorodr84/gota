@@ -23,14 +23,21 @@ async function serve() {
   servers.push(server);
   return { origin: `http://${host}`, access, errors };
 }
-const settle = () => new Promise((resolve) => setTimeout(resolve, 30));
+// A request's line is written when its response closes, which is a moment after the client has its
+// answer. A fixed pause of 30 ms was enough on an idle machine and not on a busy one (GOTA-95), so
+// this waits until the lines have arrived, for up to 5 seconds, and the assertions after it run
+// on what has arrived.
+async function settle(access, count) {
+  const deadline = Date.now() + 5000;
+  while (access.length < count && Date.now() < deadline) await new Promise((resolve) => setTimeout(resolve, 10));
+}
 
 test('each request leaves one line with an id, the route, the status and the time, and nothing else', async () => {
   const { origin, access } = await serve();
   const response = await fetch(`${origin}/api/me?q=${SECRETS[0]}`, {
     headers: { cookie: `gota_session=${SECRETS[4]}`, 'x-file-name': SECRETS[2] },
   });
-  await settle();
+  await settle(access, 1);
   assert.equal(access.length, 1);
   const line = JSON.parse(access[0]);
   assert.deepEqual(Object.keys(line), ['t', 'id', 'method', 'route', 'status', 'ms']);
@@ -51,7 +58,7 @@ test('names, queries, file names, bodies, cookies and ids never reach any log', 
   await fetch(`${origin}/api/reports/99/file`, { headers });
   await fetch(`${origin}/${SECRETS[2]}?${SECRETS[5]}`, { headers });
   await fetch(`${origin}/api/people`, { method: 'POST', headers: { ...headers, 'content-type': 'text/plain' }, body: SECRETS[3] });
-  await settle();
+  await settle(access, 6);
   assert.ok(access.length >= 6);
   const everything = [...access, ...errors].join('\n');
   for (const secret of SECRETS.concat('CANARY-user-name')) assert.equal(everything.includes(secret), false, secret);
@@ -62,7 +69,7 @@ test('names, queries, file names, bodies, cookies and ids never reach any log', 
 test('a failure logs its code, never its message', async () => {
   const { origin, access } = await serve();
   const response = await fetch(`${origin}/api/login`, { method: 'POST', headers: { 'x-gota': '1', 'content-type': 'application/json' }, body: JSON.stringify({ username: SECRETS[0], password: SECRETS[3] }) });
-  await settle();
+  await settle(access, 1);
   const lines = access.map((l) => JSON.parse(l));
   assert.equal(lines[0].status, response.status);
   assert.ok(lines[0].error);
@@ -73,7 +80,7 @@ test('ids differ between requests, and one a client sends is not used', async ()
   const { origin, access } = await serve();
   await fetch(`${origin}/api/me`, { headers: { 'x-request-id': 'forged-id-from-client' } });
   await fetch(`${origin}/api/me`);
-  await settle();
+  await settle(access, 2);
   const [a, b] = access.map((l) => JSON.parse(l));
   assert.notEqual(a.id, b.id);
   assert.match(a.id, /^[0-9a-f]{12}$/);
@@ -82,16 +89,19 @@ test('ids differ between requests, and one a client sends is not used', async ()
 test('the health check is not logged, and a request cut off half way is marked aborted', async () => {
   const { origin, access } = await serve();
   await fetch(`${origin}/health`);
-  await settle();
-  assert.deepEqual(access, []);
+  // Absence cannot be waited for, so a logged request follows: once its line is there, a line for the
+  // health check before it would be too.
+  await fetch(`${origin}/api/me`);
+  await settle(access, 1);
+  assert.deepEqual(access.map((l) => JSON.parse(l).route), ['GET /api/me']);
+  access.length = 0;
   await new Promise((resolve) => {
     const req = httpRequest(`${origin}/api/people`, { method: 'POST', headers: { 'x-gota': '1', 'content-type': 'application/json', 'content-length': '1000' } });
     req.on('error', () => {});
     req.flushHeaders();
     setTimeout(() => (req.destroy(), resolve()), 50);
   });
-  await settle();
-  await settle();
+  await settle(access, 1);
   assert.ok(access.length >= 1);
   assert.equal(JSON.stringify(access).includes('CANARY'), false);
 });
