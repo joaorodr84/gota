@@ -34,6 +34,19 @@ Make a new one: `node -e "console.log(require('crypto').randomBytes(32).toString
 
 None of this can stop a person from typing a real report into staging by hand. Don't.
 
+## The developer's own computer is `production` on purpose
+
+`GOTA_ENVIRONMENT` is not set in the developer's `.env`, and unset means `production`, so the local
+database is claimed as production by the first server that met it. That is kept, decided on
+16 December 2026 (GOTA-98): the local database holds the owner's real data, and it is the data that
+would one day be moved to a host. A backup of it carries `production` in its header, so it restores
+into a hosted production database with no override, and it is refused by staging, which is what
+keeps real data out of staging. Marking it `development` would make that move need an override and
+would add nothing the staging lock does not already do. The cost: the local app shows no
+environment banner. Tests and `npm run seed:staging` use their own schemas or databases and are
+not affected. If this is ever reversed, change `GOTA_ENVIRONMENT` in `.env` **and** the one row of
+the `instance` table, after a backup; changing only `.env` makes the server refuse to start.
+
 ## Setting it up
 
 1. Create the second environment on the chosen host (a new platform environment with its own
