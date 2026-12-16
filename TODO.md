@@ -11,7 +11,7 @@ Every item has a `[P1]`–`[P4]` tag, assigned when it is added. **P1** do next 
 ## Backlog
 
 - **GOTA-47 · [P4]** Fill in a medicine from Infarmed's database instead of typing it. Parked until its price and terms of use are confirmed in writing with Infarmed; a draft request is in [docs/infarmed-request.md](docs/infarmed-request.md), for the owner to send.
-- **GOTA-56 · [P4]** Installable web app over HTTPS. Needs GOTA-55 and the hosting tasks, starting with GOTA-68 and GOTA-72. See [docs/mobile.md](docs/mobile.md).
+- **GOTA-56 · [P4]** Installable web app over HTTPS. Needs a public HTTPS address, so it waits for the owner to host Gota (the code for it is done; see "To host it" in [docs/hosting-plan.md](docs/hosting-plan.md)). See [docs/mobile.md](docs/mobile.md).
 - **GOTA-57 · [P4]** Parked until the installable web app (GOTA-56) proves not enough. See [docs/mobile.md](docs/mobile.md).
 - **GOTA-58 · [P2]** In the workbook import preview, ask how often each medicine with no time of day is taken. Today they all come in as S.O.S., which is wrong for a weekly one and leaves it out of the forecast.
 - **GOTA-60 · [P2]** One To do page across all people, so nobody has to switch person to find that something is due.
@@ -22,5 +22,5 @@ Every item has a `[P1]`–`[P4]` tag, assigned when it is added. **P1** do next 
 
 ## Hosting
 
-Gota will be hosted. Order, risks and open questions: [docs/hosting-plan.md](docs/hosting-plan.md). Nothing is deployed until the P1 items are done and GOTA-87 has passed.
+Hosting is **prepared and parked** (decided 16 December 2026): nothing is deployed and no host is chosen, and the development version is what is used. Every hosting task (GOTA-59, 68 to 87) is done in code and docs; what is left is the owner's own steps, listed under "To host it" in [docs/hosting-plan.md](docs/hosting-plan.md). Nothing is deployed until those are done and the review of GOTA-87 is repeated on staging.
 

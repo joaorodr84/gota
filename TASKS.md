@@ -3,7 +3,7 @@
 Every task carries an ID of the form `GOTA-<n>`. IDs are assigned once, never reused, and never
 renumbered.
 
-**Next ID to assign: `GOTA-90`**
+**Next ID to assign: `GOTA-91`**
 
 If this file and history ever disagree, history wins:
 
@@ -29,6 +29,7 @@ git log --oneline | grep -oE 'GOTA-[0-9]+' | sort -t- -k2 -n | tail -1
 
 | ID | Pri | Task | Status | Date | Commit |
 | --- | --- | --- | --- | --- | --- |
+| GOTA-90 | P3 | Say plainly that hosting is prepared and parked, and bring the docs and README in line | done | 2026-12-16 | — |
 | GOTA-89 | P3 | Make server.test.js use a scratch schema | done | 2026-12-15 | — |
 | GOTA-88 | P3 | The text "false" showing above the menu | done | 2026-12-15 | — |
 | GOTA-87 | P3 | A security review before the first outside user | done | 2026-12-15 | — |

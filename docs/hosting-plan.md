@@ -1,7 +1,10 @@
 # Hosting Gota
 
-Decided on 15 December 2026: Gota will be hosted. This page is the plan; the tasks are in
-[TODO.md](../TODO.md) under "Hosting", GOTA-68 to GOTA-87.
+Decided on 15 December 2026: Gota will be hosted. **Status, 16 December 2026: prepared, not hosted.**
+All the code and documents for it are done and tested (GOTA-59, 68 to 87) and the development
+version is what is used for now. No host is chosen and nothing is deployed. "To host it" below is
+what is left, and it is the owner's. This page is the plan; the tasks are in [TODO.md](../TODO.md)
+under "Hosting", GOTA-68 to GOTA-87.
 
 ## What changes
 
@@ -71,6 +74,27 @@ in every design choice.
 - Which exact platform and region, and whether it passes the three checks above. Decided when the
   account is made, and written here.
 - The mail provider for GOTA-82 and the second provider for backups in GOTA-76, both in the EU.
+
+## To host it
+
+The steps that no code can do for the owner, in order. [runbook.md](runbook.md) has the detail of
+each; none of it has been run on a real host yet.
+
+1. Choose the platform and make the account. Check the EU region, the data processing agreement
+   and where staff can reach data; write the answers under "Still open" above and fill the square
+   brackets in [privacy.md](privacy.md).
+2. Make staging on it ([staging.md](staging.md)) and **rehearse the runbook there**: a deploy, a
+   rollback with a broken image, a restore, a key rotation, the first off-site backup and its check.
+   Fill the "Rehearsed" column of the runbook as each is done.
+3. Repeat the security review of GOTA-87 against staging with the real proxy in front
+   ([storage-and-security.md](storage-and-security.md)).
+4. Set branch protection on `main` and switch on Dependabot ([ci.md](ci.md), [updates.md](updates.md)).
+5. Set the GitHub variables and secrets for deploy, staging, uptime and backup, and the platform's
+   secrets ([runbook.md](runbook.md), procedure 1).
+6. Only then put real data on the host, and only after `backup:check` has restored a backup there.
+
+Until then, nothing in the repository needs a host: `npm run dev` and the tests are the whole
+workflow, and the production compose file, the image and the workflows are run only by CI.
 
 ## What stays true
 

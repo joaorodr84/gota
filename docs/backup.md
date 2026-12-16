@@ -68,8 +68,8 @@ GOTA_BACKUP_DIR=/mnt/backups                                    # instead of S3:
 - **Nothing older is deleted until the new one is confirmed**, and the newest three are never
   deleted whatever their age, so a long outage cannot empty the storage.
 - Every command exits 1 on any failure and prints the reason (never a value, never what the storage
-  sent back). A scheduler that mails or messages on a non-zero exit is the failure alert; wiring it
-  is GOTA-81, and `backup:status` is what catches a schedule that silently stopped.
+  sent back). A scheduler that mails or messages on a non-zero exit is the failure alert (the uptime
+  workflow does it, GOTA-81), and `backup:status` is what catches a schedule that silently stopped.
 - **The schedule** is the platform's own cron (a job that runs `node apps/server/bin/offsite.js send` in the server
   image; the npm scripts read a `.env` file that the container does not have) or, on a VPS, the host's: `0 3 * * * docker compose -f docker-compose.prod.yml --env-file prod.env run --rm server node apps/server/bin/offsite.js send`.
   The job needs the same variables as the server plus the storage's. Which of the two applies is

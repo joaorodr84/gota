@@ -21,6 +21,6 @@ and it is a fast-forward from `develop`, so protecting `main` costs nothing in o
 ## Not done here
 
 - Actions are pinned to a commit (with the version in a comment), and the base image to a version and digest; Dependabot proposes the updates ([updates.md](updates.md)).
-- The image is built but not published. Deploying it is GOTA-79.
+- The image is built but not published. Deploying it is `scripts/deploy.mjs` or the platform ([deploy.md](deploy.md)).
 - Written without being able to run it: Docker and GitHub Actions are not on the development
   machine. The first run on GitHub is the real test; read it, and fix the workflow, not the tests.

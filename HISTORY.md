@@ -183,3 +183,5 @@ very wide monitor. It was not looked at in a browser.
 
 The server tests for the move and the deletion have never run: no Docker was available, and the only
 reachable Postgres held real data, which those tests erase. The parser and web tests pass.
+
+On 16 December 2026 the owner decided not to host Gota for now: only the development version has to be fully operational, and the repository stays prepared for hosting later (GOTA-90). A full audit found the code and tests fine but the words stale, so the docs now say plainly that hosting is prepared and parked, and docs/hosting-plan.md lists the six owner-only steps for when it is wanted. The hosting tasks and docs were kept, because they are the preparation.

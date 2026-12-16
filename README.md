@@ -39,19 +39,16 @@ Already have a Postgres? Run `npm run setup -- --no-docker`, then set `DATABASE_
 - Results and names are *not* encrypted inside the database (medication is). Turn on disk encryption (BitLocker).
 - The app answers only on this computer. Do not expose it to a network without HTTPS.
 
-Back up (the file holds health data, so store it somewhere private):
+Back up (the file holds health data, so store it somewhere private) and restore:
 
 ```sh
-docker compose exec db pg_dump -U gota -Fc -f /tmp/gota.dump gota
-docker compose cp db:/tmp/gota.dump gota.dump
+npm run backup                       # backups/gota-<date>-<time>.gotabk, encrypted
+npm run restore -- --verify <file>   # checks a backup in a scratch schema, touches nothing real
+npm run restore -- <file>            # into an EMPTY database only
 ```
 
-Restore:
-
-```sh
-docker compose cp gota.dump db:/tmp/gota.dump
-docker compose exec db pg_restore -U gota -d gota --clean --if-exists /tmp/gota.dump
-```
+It needs `GOTA_BACKUP_KEY` in `.env` (`npm run setup` writes it; for an older `.env`, how to add it is in
+[docs/backup.md](docs/backup.md)). Keep it apart from `GOTA_FILE_KEY`.
 
 ## Work on it
 
