@@ -82,6 +82,11 @@ Postgres: port 5432              (already running)
 ```
 
 Say for each whether you started it or found it running; finding it running is not a failure.
-Remind the user that the server restarts by itself but the browser needs a refresh, and that
-signing in needs a user (`npm run user -- add <name>`, which asks for a password, so they have to
-run it themselves).
+Remind the user that the server restarts by itself but the browser needs a refresh (a new file in
+`apps/server/migrations` is not watched: restart to apply it), and that signing in needs a user
+(`npm run user -- add <name>`, which asks for a password of at least 14 characters, so they have to
+run it themselves). Two-factor sign-in is off in dev unless `GOTA_REQUIRE_TOTP=1` is in `.env`;
+`npm run user -- totp <name>` turns it on for one user.
+
+If `.env` has no `GOTA_BACKUP_KEY`, say so in one line: the app runs without it, but
+`npm run backup` will refuse until one is added (docs/backup.md). Do not add it yourself.
