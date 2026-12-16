@@ -20,7 +20,6 @@ Every item has a `[P1]`–`[P4]` tag, assigned when it is added. **P1** do next 
 - **GOTA-63 · [P3]** Straighten and clean the image before OCR, read the reference column a second time, and put a mark on the page where each value was read.
 - **GOTA-64 · [P3]** On adding a guide, list medicines that are new, missing, or have a different strength or name from the saved list. It lists differences only and judges none.
 - **GOTA-96 · [P3]** Send one real alert mail from dev with a real SMTP account (`npm run alerts -- <user> <email>`) and read it. The mail code has only run against a stand-in. Docs: [docs/alerts.md](docs/alerts.md).
-- **GOTA-99 · [P4]** A `.gitattributes` so Windows checkouts stop turning files into CRLF: it hid a failing test for weeks (GOTA-77) and git warns on every commit. Needs a one-time renormalise.
 - **GOTA-100 · [P4]** Sessions last 7 days with no renewal and no list. Add a list of signed-in browsers with a way to end one, and an idle timeout. Accepted for now in [docs/storage-and-security.md](docs/storage-and-security.md).
 - **GOTA-107 · [P3]** Look at the new screens by eye in a real browser, at desktop and phone width, in the light and dark themes: the account page (download, delete), the staging and late-alert banners, the sign-in code field. GOTA-93 checked what they do with a DOM and a real server (`apps/server/test/e2e.test.js`), not how they look.
 

@@ -1,0 +1,13 @@
+# Every text file is LF in the repository AND in the working copy, on every machine (GOTA-99).
+#
+# Without this, a Windows checkout with core.autocrlf=true gets CRLF files: git warned about it on
+# every commit, and a test that read a file and matched "\n" failed on Windows for weeks without
+# anyone seeing it (GOTA-77). `text=auto` lets git tell text from binary; `eol=lf` stops the
+# conversion on checkout. The explicit `binary` lines are for what must never be touched, even if
+# git guessed wrong: the PDFs and backups hold health data, and one changed byte breaks them.
+* text=auto eol=lf
+*.pdf binary
+*.gotabk binary
+*.woff2 binary
+*.png binary
+*.ico binary
